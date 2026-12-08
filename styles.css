@@ -463,6 +463,20 @@ td small { display: block; margin-top: 2px; color: #7d8a91; }
 .badge.primary_trade { border-color: #b6434f; color: #f06a75; }
 .badge.observation_candidate { color: #b7c1c6; }
 .badge.entry_unfillable { border-color: #2f936a; color: #46c893; }
+.badge.core-strict { border-color: #b6434f; color: #f06a75; }
+.badge.core-strong { border-color: #c69b3c; color: #e5bd5a; }
+.badge.core-non-strict { color: #9aa7ad; }
+.core-research-notice {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+#core-research-table td strong { display: block; }
+#core-research-table td small {
+  display: block;
+  margin-top: 3px;
+}
 .entry-tags {
   min-width: 156px;
   display: flex;

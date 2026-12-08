@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261124-manual-ledger-v1">
+  <link rel="stylesheet" href="styles.css?v=20261208-core-entry-v2">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261124-manual-ledger-v1" defer></script>
+  <script src="app.js?v=20261208-core-entry-v2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -36,6 +36,7 @@
     <button class="active" data-view="review" type="button">每日选股复盘</button>
     <button data-view="account" type="button">策略总览</button>
     <button data-view="candidates" type="button">强势追涨历史候选</button>
+    <button data-view="core-research" type="button">核心股买点研究</button>
   </nav>
 
   <section id="operations-panel" class="operations-panel" hidden>
@@ -285,6 +286,46 @@
         </div>
         <div class="table-wrap candidate-table-wrap">
           <table id="candidate-table"></table>
+        </div>
+      </section>
+    </section>
+
+    <section id="view-core-research" class="view">
+      <div id="core-research-kpis"
+           class="kpi-grid candidate-kpi-grid"></div>
+      <div class="toolbar">
+        <label>年份<select id="core-research-year">
+          <option value="all">全部</option>
+          <option value="2025">2025</option>
+          <option value="2026">2026</option>
+        </select></label>
+        <label>事后结果<select id="core-research-status">
+          <option value="all">全部候选</option>
+          <option value="strict">严格核心</option>
+          <option value="strong">强势核心</option>
+          <option value="non_strict">非严格核心</option>
+        </select></label>
+        <label>主力净额<select id="core-research-flow">
+          <option value="all">全部</option>
+          <option value="positive">净流入</option>
+          <option value="negative">净流出</option>
+          <option value="missing">数据缺失</option>
+        </select></label>
+        <label>搜索<input id="core-research-search" type="search"
+          placeholder="代码、名称或板块"></label>
+        <span id="core-research-count" class="toolbar-count">--</span>
+      </div>
+      <p id="core-research-notice" class="core-research-notice"></p>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>全成员逐笔买点</h2>
+            <p>盘中信号与成交位置，供人工对照历史主力净额</p>
+          </div>
+          <span class="status warning">研究数据</span>
+        </div>
+        <div class="table-wrap candidate-table-wrap">
+          <table id="core-research-table"></table>
         </div>
       </section>
     </section>

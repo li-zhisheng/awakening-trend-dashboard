@@ -46,6 +46,13 @@ const money = (value) => Number.isFinite(Number(value))
     maximumFractionDigits: 2,
   })
   : '--';
+const compactCny = (value) => {
+  if (!finiteNumber(value)) return '--';
+  const amount = Number(value);
+  const absolute = Math.abs(amount);
+  if (absolute >= 1e8) return `${(amount / 1e8).toFixed(2)}亿元`;
+  return `${(amount / 1e4).toFixed(2)}万元`;
+};
 const tone = (value) => Number(value) > 0
   ? 'profit'
   : Number(value) < 0 ? 'loss' : '';
@@ -2040,6 +2047,151 @@ function renderCandidates() {
   $('#sync-state').className = `status ${sync.status === 'ready' ? 'ready' : ''}`;
 }
 
+function coreResearchRows() {
+  const research = DATA.falcon_core_research;
+  if (!research) return [];
+  const year = $('#core-research-year').value;
+  const status = $('#core-research-status').value;
+  const flow = $('#core-research-flow').value;
+  const search = $('#core-research-search').value.trim().toLowerCase();
+  return research.rows.filter((row) => {
+    if (year !== 'all' && String(row.day).slice(0, 4) !== year) return false;
+    if (status === 'strict' && !row.frontline) return false;
+    if (status === 'strong' && !row.strong_core) return false;
+    if (status === 'non_strict' && row.frontline) return false;
+    if (
+      flow === 'positive'
+      && !(finiteNumber(row.interval_main_net_cny)
+        && Number(row.interval_main_net_cny) > 0)
+    ) return false;
+    if (
+      flow === 'negative'
+      && !(finiteNumber(row.interval_main_net_cny)
+        && Number(row.interval_main_net_cny) < 0)
+    ) return false;
+    if (flow === 'missing' && finiteNumber(row.interval_main_net_cny)) {
+      return false;
+    }
+    const haystack = [
+      row.code, row.name, row.sector_code, row.sector_name,
+    ].join(' ').toLowerCase();
+    return !search || haystack.includes(search);
+  });
+}
+
+function coreOutcomeBadge(row) {
+  if (row.frontline) {
+    return '<span class="badge core-strict">严格核心</span>';
+  }
+  if (row.strong_core) {
+    return '<span class="badge core-strong">强势核心</span>';
+  }
+  return '<span class="badge core-non-strict">非严格核心</span>';
+}
+
+function renderCoreResearch() {
+  const research = DATA.falcon_core_research;
+  if (!research) {
+    $('#core-research-kpis').innerHTML = '';
+    $('#core-research-count').textContent = '无数据';
+    $('#core-research-notice').textContent = '研究明细尚未注入。';
+    $('#core-research-table').innerHTML = '';
+    return;
+  }
+  const summary = research.summary;
+  const strict = summary.strict_core;
+  const nonStrict = summary.non_strict_core;
+  $('#core-research-kpis').innerHTML = [
+    kpi('逐笔样本', String(summary.records), '每个交易日一只，不省略'),
+    kpi(
+      '平均买点',
+      signedPct(summary.mean_entry_return),
+      `中位数 ${signedPct(summary.median_entry_return)}`,
+    ),
+    kpi(
+      '严格核心',
+      `${summary.strict_core_records}/${summary.records}`,
+      `T+1逐笔和 ${signedPct(strict.cumulative_dynamic_return)}`,
+    ),
+    kpi(
+      '非严格核心',
+      String(nonStrict.records),
+      `T+1逐笔和 ${signedPct(nonStrict.cumulative_dynamic_return)}`,
+    ),
+    kpi(
+      '主力净额覆盖',
+      `${summary.flow_records}/${summary.records}`,
+      '同花顺 iFinD 官方历史区间',
+    ),
+    kpi(
+      '净流入占比',
+      `核心 ${pct(strict.positive_main_flow_rate)}`,
+      `非核心 ${pct(nonStrict.positive_main_flow_rate)}`,
+    ),
+  ].join('');
+  $('#core-research-notice').textContent = research.limitations.join('；');
+  const rows = coreResearchRows();
+  $('#core-research-count').textContent =
+    `${rows.length} / ${summary.records}`;
+  const exitReasons = {
+    hard_stop: '硬止损',
+    profit_giveback: '盈利回撤',
+    dplus1_1456_fallback: '次日14:56',
+  };
+  $('#core-research-table').innerHTML = `
+    <thead><tr>
+      <th>日期</th><th>板块</th><th>股票</th><th>事后结果</th>
+      <th>信号时间 / 涨幅</th><th>买点时间 / 价格 / 涨幅</th>
+      <th>主力净额窗口 / 净额</th><th>净额占成交额</th>
+      <th>买后最低时间 / 涨幅</th><th>最低价较买点</th>
+      <th>最大浮亏</th>
+      <th>开盘到收盘</th><th>买入到收盘</th>
+      <th>板块收盘分位</th><th>T+1退出</th><th>T+1净收益</th>
+    </tr></thead>
+    <tbody>${rows.map((row) => `<tr>
+      <td>${dayText(row.day)}</td>
+      <td><strong>${escapeHtml(row.sector_name)}</strong>
+        <small>${escapeHtml(row.sector_code)}</small></td>
+      <td><strong>${escapeHtml(row.name)}</strong>
+        <small>${escapeHtml(row.code)}</small></td>
+      <td>${coreOutcomeBadge(row)}</td>
+      <td class="${tone(row.signal_return)}">
+        <strong>${escapeHtml(row.signal_clock)}</strong>
+        <small>${signedPct(row.signal_return)}</small></td>
+      <td class="${tone(row.entry_return)}">
+        <strong>${escapeHtml(row.fill_clock)} · ¥${
+          Number(row.entry_price).toFixed(2)}</strong>
+        <small>${signedPct(row.entry_return)}</small></td>
+      <td class="${tone(row.interval_main_net_cny)}">
+        <strong>${row.main_flow_window_start
+          ? `${row.main_flow_window_start}–${row.main_flow_window_end}`
+          : '--'}</strong>
+        <small>${compactCny(row.interval_main_net_cny)}</small></td>
+      <td class="${tone(row.interval_main_net_ratio)}">${
+        signedPct(row.interval_main_net_ratio)}</td>
+      <td class="${tone(row.post_fill_low_return)}">
+        <strong>${escapeHtml(row.post_fill_low_clock || '--')}</strong>
+        <small>${signedPct(row.post_fill_low_return)}</small></td>
+      <td class="${tone(row.post_fill_drawdown)}">${
+        signedPct(row.post_fill_drawdown)}</td>
+      <td class="${tone(row.maximum_floating_loss_return)}">${
+        signedPct(row.maximum_floating_loss_return)}</td>
+      <td class="${tone(row.open_close_return)}">${
+        signedPct(row.open_close_return)}</td>
+      <td class="${tone(row.fill_to_close_return)}">${
+        signedPct(row.fill_to_close_return)}</td>
+      <td>${pct(row.sector_finish_percentile)}</td>
+      <td><strong>${row.dynamic_exit_day
+          ? `${dayText(row.dynamic_exit_day)} ${row.dynamic_exit_clock}`
+          : '--'}</strong>
+        <small>${escapeHtml(
+          exitReasons[row.dynamic_exit_reason] || row.dynamic_exit_reason || '',
+        )}</small></td>
+      <td class="${tone(row.dynamic_net_return)}">${
+        signedPct(row.dynamic_net_return)}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
 const reviewModeLabel = row => (
   row.mode_label
   || (
@@ -2381,6 +2533,13 @@ function bind() {
   ['#candidate-year', '#candidate-status', '#candidate-result', '#candidate-study'].forEach((selector) =>
     $(selector).addEventListener('change', renderCandidates));
   $('#candidate-search').addEventListener('input', renderCandidates);
+  [
+    '#core-research-year',
+    '#core-research-status',
+    '#core-research-flow',
+  ].forEach((selector) =>
+    $(selector).addEventListener('change', renderCoreResearch));
+  $('#core-research-search').addEventListener('input', renderCoreResearch);
   $('#review-date').addEventListener('change', () => {
     REVIEW_TOUCHED = true;
     renderDailyReview();
@@ -2463,6 +2622,7 @@ async function start() {
     renderAccount();
     renderFusionOverview();
     renderCandidates();
+    renderCoreResearch();
     refreshReviewDates(Boolean(LIVE_DATA));
     bind();
     if (LOCAL_CONTROL_MODE) {
