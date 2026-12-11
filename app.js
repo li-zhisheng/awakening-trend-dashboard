@@ -2192,6 +2192,74 @@ function renderCoreResearch() {
     </tr>`).join('')}</tbody>`;
 }
 
+function falconHistoryRows() {
+  const history = DATA.falcon_final_history;
+  if (!history) return [];
+  const year = $('#falcon-history-year').value;
+  const mode = $('#falcon-history-mode').value;
+  const search = $('#falcon-history-search').value.trim().toLowerCase();
+  return history.rows.filter((row) => {
+    if (year !== 'all' && String(row.day).slice(0, 4) !== year) return false;
+    if (mode !== 'all' && row.entry_mode !== mode) return false;
+    const haystack = [
+      row.day, row.code, row.name, row.sector_code, row.sector_name,
+    ].join(' ').toLowerCase();
+    return !search || haystack.includes(search);
+  });
+}
+
+function renderFalconHistory() {
+  const history = DATA.falcon_final_history;
+  if (!history) {
+    $('#falcon-history-kpis').innerHTML = '';
+    $('#falcon-history-count').textContent = '无数据';
+    $('#falcon-history-notice').textContent = '最终猎鹰历史明细尚未同步。';
+    $('#falcon-history-table').innerHTML = '';
+    return;
+  }
+  const summary = history.summary;
+  $('#falcon-history-kpis').innerHTML = [
+    kpi('可评估交易日', String(summary.evaluated_days), '300日底库，40日预热'),
+    kpi(
+      '选股覆盖',
+      `${summary.trade_days}/${summary.evaluated_days}`,
+      `${pct(summary.coverage)} · 空仓${summary.cash_days}日`,
+    ),
+    kpi('累计收益率', signedPct(summary.cumulative_return), '等额、不复利、扣费用'),
+    kpi('最大回撤', pct(summary.maximum_drawdown), `胜率 ${pct(summary.win_rate)}`),
+    kpi('平均买点', signedPct(summary.average_entry), '相对前收盘价'),
+  ].join('');
+  $('#falcon-history-notice').textContent = history.limitations.join('；');
+  const rows = falconHistoryRows();
+  $('#falcon-history-count').textContent =
+    `${rows.length} / ${summary.trade_days}`;
+  const modeLabels = {
+    qualified_direct: '直接确认',
+    high_entry_wait_confirmed: '等待确认',
+  };
+  $('#falcon-history-table').innerHTML = `
+    <thead><tr>
+      <th>日期</th><th>板块</th><th>股票</th><th>首次选出</th>
+      <th>买点确认</th><th>成交时间</th><th>买入价</th>
+      <th>买入涨幅</th><th>买点模式</th><th>等待</th>
+    </tr></thead>
+    <tbody>${rows.map((row) => `<tr>
+      <td>${dayText(row.day)}</td>
+      <td><strong>${escapeHtml(row.sector_name)}</strong>
+        <small>${escapeHtml(row.sector_code)}</small></td>
+      <td><strong>${escapeHtml(row.name)}</strong>
+        <small>${escapeHtml(row.code)}</small></td>
+      <td><strong>${escapeHtml(row.selected_at)}</strong>
+        <small>槽位 ${escapeHtml(row.selected_slot)}</small></td>
+      <td>${escapeHtml(row.buy_confirmed_at)}</td>
+      <td>${escapeHtml(row.filled_at)}</td>
+      <td>¥${Number(row.entry_price).toFixed(2)}</td>
+      <td class="${tone(row.entry_return)}">${signedPct(row.entry_return)}</td>
+      <td>${escapeHtml(modeLabels[row.entry_mode] || row.entry_mode)}</td>
+      <td>${row.wait_minutes}分钟</td>
+    </tr>`).join('')}</tbody>`;
+}
+
 const reviewModeLabel = row => (
   row.mode_label
   || (
@@ -2517,6 +2585,7 @@ function renderFusionOverview() {
 
 function setActiveView(button) {
   const viewName = button.dataset.view;
+  document.body.dataset.view = viewName;
   document.querySelectorAll('[data-view]').forEach((item) =>
     item.classList.toggle('active', item === button));
   document.querySelectorAll('.view').forEach((view) =>
@@ -2540,6 +2609,9 @@ function bind() {
   ].forEach((selector) =>
     $(selector).addEventListener('change', renderCoreResearch));
   $('#core-research-search').addEventListener('input', renderCoreResearch);
+  ['#falcon-history-year', '#falcon-history-mode'].forEach((selector) =>
+    $(selector).addEventListener('change', renderFalconHistory));
+  $('#falcon-history-search').addEventListener('input', renderFalconHistory);
   $('#review-date').addEventListener('change', () => {
     REVIEW_TOUCHED = true;
     renderDailyReview();
@@ -2623,6 +2695,7 @@ async function start() {
     renderFusionOverview();
     renderCandidates();
     renderCoreResearch();
+    renderFalconHistory();
     refreshReviewDates(Boolean(LIVE_DATA));
     bind();
     if (LOCAL_CONTROL_MODE) {
@@ -2638,7 +2711,7 @@ async function start() {
 /* ===== 今日实时候选（独立 live_v555.json，非权威，禁止自动下单） ===== */
 const LIVE_STATUS = {
   shadow_candidates_ready: { label: '实时影子 · 待盘后复核', cls: '' },
-  sector_candidate_ready: { label: '板块补充候选 · 待盘后复核', cls: '' },
+  sector_candidate_ready: { label: '已退役板块补充历史信号', cls: 'flat' },
   market_gate_blocked: { label: '市场门未通过 · 今日空仓', cls: 'flat' },
   shadow_abstain: { label: '09:36确认后无候选 · 今日空仓', cls: 'flat' },
   verified_match: { label: 'SuperMind 权威复核一致', cls: 'verified' },

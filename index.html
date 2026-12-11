@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-core-entry-v2">
+  <link rel="stylesheet" href="styles.css?v=20261211-falcon-final-v1">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261208-core-entry-v2" defer></script>
+  <script src="app.js?v=20261211-falcon-final-v1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -36,6 +36,7 @@
     <button class="active" data-view="review" type="button">每日选股复盘</button>
     <button data-view="account" type="button">策略总览</button>
     <button data-view="candidates" type="button">强势追涨历史候选</button>
+    <button data-view="falcon-history" type="button">猎鹰300日</button>
     <button data-view="core-research" type="button">核心股买点研究</button>
   </nav>
 
@@ -326,6 +327,38 @@
         </div>
         <div class="table-wrap candidate-table-wrap">
           <table id="core-research-table"></table>
+        </div>
+      </section>
+    </section>
+
+    <section id="view-falcon-history" class="view">
+      <div id="falcon-history-kpis"
+           class="kpi-grid candidate-kpi-grid"></div>
+      <div class="toolbar">
+        <label>年份<select id="falcon-history-year">
+          <option value="all">全部</option>
+          <option value="2025">2025</option>
+          <option value="2026">2026</option>
+        </select></label>
+        <label>买点<select id="falcon-history-mode">
+          <option value="all">全部</option>
+          <option value="qualified_direct">直接确认</option>
+          <option value="high_entry_wait_confirmed">等待确认</option>
+        </select></label>
+        <label>搜索<input id="falcon-history-search" type="search"
+          placeholder="日期、代码、名称或板块"></label>
+        <span id="falcon-history-count" class="toolbar-count">--</span>
+      </div>
+      <p id="falcon-history-notice" class="core-research-notice"></p>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>最终猎鹰逐笔选股与买点</h2>
+          </div>
+          <span class="status warning">历史近似</span>
+        </div>
+        <div class="table-wrap falcon-history-table-wrap">
+          <table id="falcon-history-table"></table>
         </div>
       </section>
     </section>

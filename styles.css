@@ -120,12 +120,24 @@ button.active { border-color: var(--cyan); color: #fff; background: #25666b; }
   max-width: 1440px;
   margin: 0 auto;
   display: flex;
+  overflow-x: auto;
   padding: 0 clamp(16px, 3vw, 42px);
   border-bottom: 1px solid #2c3439;
   background: #151b1f;
 }
-.view-tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; }
+.view-tabs button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
 .view-tabs button.active { border-bottom-color: var(--cyan); }
+body[data-view="falcon-history"] #operations-panel,
+body[data-view="falcon-history"] #live-banner {
+  display: none;
+}
 
 main { max-width: 1440px; margin: 0 auto; padding: 22px 24px 48px; }
 .view { display: none; }
@@ -476,6 +488,20 @@ td small { display: block; margin-top: 2px; color: #7d8a91; }
 #core-research-table td small {
   display: block;
   margin-top: 3px;
+}
+.falcon-history-table-wrap {
+  max-height: 68vh;
+}
+#falcon-history-table {
+  min-width: 980px;
+}
+#falcon-history-table td strong,
+#falcon-history-table td small {
+  display: block;
+}
+#falcon-history-table td small {
+  margin-top: 3px;
+  color: var(--muted);
 }
 .entry-tags {
   min-width: 156px;
