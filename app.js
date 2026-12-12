@@ -2144,13 +2144,15 @@ function renderCoreResearch() {
     ),
     kpi(
       '严格核心',
-      `${summary.strict_core_records}/${summary.records}`,
-      `T+1逐笔和 ${signedPct(strict.cumulative_dynamic_return)}`,
+      `${strict.settled_records}笔已结算`,
+      `单笔平均 ${signedPct(strict.average_dynamic_return)} · 胜率 ${
+        pct(strict.dynamic_win_rate)}`,
     ),
     kpi(
       '非严格核心',
-      String(nonStrict.records),
-      `T+1逐笔和 ${signedPct(nonStrict.cumulative_dynamic_return)}`,
+      `${nonStrict.settled_records}笔已结算`,
+      `单笔平均 ${signedPct(nonStrict.average_dynamic_return)} · 胜率 ${
+        pct(nonStrict.dynamic_win_rate)}`,
     ),
     kpi(
       '主力净额覆盖',
@@ -2163,7 +2165,10 @@ function renderCoreResearch() {
       `非核心 ${pct(nonStrict.positive_main_flow_rate)}`,
     ),
   ].join('');
-  $('#core-research-notice').textContent = research.limitations.join('；');
+  $('#core-research-notice').textContent = [
+    '收益口径仅为单笔平均收益与胜率；不是账户总收益，未建立资金曲线',
+    ...research.limitations,
+  ].join('；');
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
     `${rows.length} / ${summary.records}`;
