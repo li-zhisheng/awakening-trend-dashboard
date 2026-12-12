@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261211-falcon-final-v1">
+  <link rel="stylesheet" href="styles.css?v=20261212-strategy-hot-v1">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261211-falcon-final-v1" defer></script>
+  <script src="app.js?v=20261212-strategy-hot-v1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -33,10 +33,10 @@
   </header>
 
   <nav class="view-tabs" aria-label="主策略视图">
-    <button class="active" data-view="review" type="button">每日选股复盘</button>
+    <button class="active" data-view="review" type="button">擒龙 / 猎鹰</button>
+    <button data-view="hot-rank" type="button">同花顺热榜</button>
     <button data-view="account" type="button">策略总览</button>
     <button data-view="candidates" type="button">强势追涨历史候选</button>
-    <button data-view="falcon-history" type="button">猎鹰300日</button>
     <button data-view="core-research" type="button">核心股买点研究</button>
   </nav>
 
@@ -163,28 +163,79 @@
       </section>
       <div id="review-kpis" class="kpi-grid review-kpis"></div>
       <div class="review-grid">
+        <section class="panel strategy-panel">
+          <div class="panel-head">
+            <div>
+              <h2>擒龙 V555</h2>
+              <p>09:36确认，09:37执行，按冻结协议退出</p>
+            </div>
+            <span id="review-qinlong-status" class="status">--</span>
+          </div>
+          <div class="table-wrap review-table-wrap">
+            <table id="review-qinlong"></table>
+          </div>
+        </section>
+        <section class="panel strategy-panel">
+          <div class="panel-head">
+            <div>
+              <h2>猎鹰 v2</h2>
+              <p>盘中多时点评估，买点触发后按卖一价模拟</p>
+            </div>
+            <span id="review-falcon-status" class="status">--</span>
+          </div>
+          <div class="table-wrap review-table-wrap">
+            <table id="review-falcon"></table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="view-hot-rank" class="view">
+      <section class="review-toolbar hot-rank-toolbar">
+        <div>
+          <span>热榜日期</span>
+          <strong id="hot-rank-day-title">--</strong>
+        </div>
+        <div class="hot-rank-controls">
+          <div class="review-date-controls">
+            <button id="hot-rank-prev" type="button"
+              title="上一交易日" aria-label="上一交易日">‹</button>
+            <select id="hot-rank-date" aria-label="选择热榜日期"></select>
+            <button id="hot-rank-next" type="button"
+              title="下一交易日" aria-label="下一交易日">›</button>
+          </div>
+          <label class="hot-rank-search">股票搜索
+            <input id="hot-rank-search" type="search"
+              placeholder="代码或名称" autocomplete="off">
+          </label>
+        </div>
+      </section>
+      <div id="hot-rank-kpis" class="kpi-grid review-kpis"></div>
+      <div class="hot-rank-grid">
         <section class="panel">
           <div class="panel-head">
             <div>
-              <h2>历史最终推荐</h2>
-              <p>双策略最终选择、买入与卖出点位</p>
+              <h2>当日 Top100</h2>
+              <p>同花顺个股热度日榜，数字越小热度越高</p>
             </div>
-            <span id="review-recommendation-count" class="status">--</span>
+            <span id="hot-rank-count" class="status">--</span>
           </div>
-          <div class="table-wrap review-table-wrap">
-            <table id="review-recommendations"></table>
+          <div class="table-wrap hot-rank-table-wrap">
+            <table id="hot-rank-table"></table>
           </div>
         </section>
         <section class="panel">
           <div class="panel-head">
             <div>
-              <h2>当日候选股</h2>
-              <p>包含策略模式、排名与09:36信号</p>
+              <h2 id="hot-rank-chart-title">当日热度分布</h2>
+              <p id="hot-rank-chart-subtitle">Top20 排名</p>
             </div>
-            <span id="review-candidate-count" class="status">--</span>
+            <span id="hot-rank-stock-status" class="status">--</span>
           </div>
-          <div class="table-wrap review-table-wrap">
-            <table id="review-candidates"></table>
+          <div id="hot-rank-stock-kpis" class="hot-rank-stock-kpis"></div>
+          <div id="hot-rank-chart" class="hot-rank-chart"></div>
+          <div class="table-wrap hot-rank-history-wrap">
+            <table id="hot-rank-stock-history"></table>
           </div>
         </section>
       </div>
@@ -194,8 +245,8 @@
       <section class="fusion-overview">
         <div class="fusion-head">
           <div>
-            <h2>强势追涨 + 板块补充</h2>
-            <p>主策略捕捉强势延续，补充策略覆盖主策略空缺日</p>
+            <h2>擒龙 V555 历史回测</h2>
+            <p>冻结历史账户口径，含已退役板块补充的旧回测记录</p>
           </div>
           <span id="fusion-state" class="status">读取中</span>
         </div>
@@ -327,38 +378,6 @@
         </div>
         <div class="table-wrap candidate-table-wrap">
           <table id="core-research-table"></table>
-        </div>
-      </section>
-    </section>
-
-    <section id="view-falcon-history" class="view">
-      <div id="falcon-history-kpis"
-           class="kpi-grid candidate-kpi-grid"></div>
-      <div class="toolbar">
-        <label>年份<select id="falcon-history-year">
-          <option value="all">全部</option>
-          <option value="2025">2025</option>
-          <option value="2026">2026</option>
-        </select></label>
-        <label>买点<select id="falcon-history-mode">
-          <option value="all">全部</option>
-          <option value="qualified_direct">直接确认</option>
-          <option value="high_entry_wait_confirmed">等待确认</option>
-        </select></label>
-        <label>搜索<input id="falcon-history-search" type="search"
-          placeholder="日期、代码、名称或板块"></label>
-        <span id="falcon-history-count" class="toolbar-count">--</span>
-      </div>
-      <p id="falcon-history-notice" class="core-research-notice"></p>
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>最终猎鹰逐笔选股与买点</h2>
-          </div>
-          <span class="status warning">历史近似</span>
-        </div>
-        <div class="table-wrap falcon-history-table-wrap">
-          <table id="falcon-history-table"></table>
         </div>
       </section>
     </section>
