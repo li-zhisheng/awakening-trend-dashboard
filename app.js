@@ -1937,6 +1937,17 @@ function coreResearchRows() {
   });
 }
 
+function falconDailyConclusion(row) {
+  const conclusions = {
+    current_final_protocol_replay_data_unavailable:
+      ['复核数据不可用', '当日已执行最终版复核，但缺少可形成严格结论的数据'],
+    no_accepted_236_sector_activation_or_executable_entry:
+      ['无合格推荐', '没有通过236%入口激活及可执行买点门控的股票'],
+  };
+  return conclusions[row.replay_conclusion]
+    || ['无合格推荐', row.replay_conclusion || '当日未产生最终协议推荐'];
+}
+
 function renderCoreResearch() {
   const history = DATA.falcon_policy_history;
   if (!history) {
@@ -1958,7 +1969,7 @@ function renderCoreResearch() {
       '无当前协议证据的日期不回填'),
   ].join('');
   $('#core-research-notice').textContent =
-    'falcon_v2_236_final 的严格复核目前只覆盖 2026-12-10、2026-12-11，两日均未产生推荐。下方236%历史近似回测的数据截止日是2026-12-03；2026-12-04至12-09没有最终协议同口径复核证据，不能解释为连续空仓。';
+    'falcon_v2_236_final 已严格复核到2026-12-11：12月10日复核数据不可用，12月11日没有通过入口激活及可执行买点门控的股票。下方236%近似回测最后一笔可完成D+1结算的入选日是12月3日；两者不是同一截止口径。';
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
     `${rows.length} / ${history.recommendations}`;
@@ -1981,10 +1992,15 @@ function renderCoreResearch() {
       <td class="review-reason">${
         escapeHtml(row.recommendation_reason || '--')}</td>
       <td><span class="audit-badge ready">最终协议复核</span></td>
-    </tr>`).join('') : `<tr><td colspan="9" class="review-empty">
-      当前最终协议已复核 ${history.reviewed_days} 个交易日，未产生有效推荐；
-      旧版本结果不会回填。
-    </td></tr>`}</tbody>`;
+    </tr>`).join('') : (history.daily || []).map((row) => {
+      const conclusion = falconDailyConclusion(row);
+      return `<tr class="strategy-status-row">
+        <td>${dayText(row.day)}</td>
+        <td colspan="7"><strong>${escapeHtml(conclusion[0])}</strong>
+          <small>${escapeHtml(conclusion[1])}</small></td>
+        <td><span class="audit-badge ready">最终版已复核</span></td>
+      </tr>`;
+    }).join('')}</tbody>`;
 }
 
 function backtestAuditRows() {
@@ -2018,8 +2034,8 @@ function renderBacktestAudit() {
   $('#backtest-audit-kpis').innerHTML = [
     kpi('可评估交易日', String(audit.evaluated_days),
       `${audit.trade_days}日交易，${audit.cash_days}日空仓`),
-    kpi('历史回测个股', String(audit.trade_days),
-      `${dayText(audit.from_day)} - ${dayText(audit.through_day)}`),
+    kpi('已结算回测个股', String(audit.trade_days),
+      `最后可完成D+1结算的入选日 ${dayText(audit.through_day)}`),
     kpi('逐笔收益算术和',
       signedPct(audit.cumulative_return_no_compounding),
       '固定预算逐笔相加，非账户总收益',
@@ -2030,7 +2046,7 @@ function renderBacktestAudit() {
   ].join('');
   $('#backtest-audit-notice').textContent = [
     '以下196笔是“236%方案”的原始历史近似回测台账，供人工检查入选是否合理。',
-    '样本截止2026-12-03是回测数据边界，不是猎鹰最后一次判断出合适股票的日期。',
+    '12月3日是最后一笔可完成D+1结算的回测入选日；最终版严格复核已持续到12月11日。',
     '它不是 falcon_v2_236_final 的严格逐日回放，不是真实成交，也不是账户资金曲线。',
     ...(audit.limitations || []),
   ].join(' ');
