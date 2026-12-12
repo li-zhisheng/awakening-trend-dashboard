@@ -524,6 +524,95 @@ td small { display: block; margin-top: 2px; color: #7d8a91; }
   display: block;
   margin-top: 3px;
 }
+.backtest-audit-panel { margin-top: 16px; }
+.backtest-audit-panel .candidate-kpi-grid { margin: 14px 0; }
+.backtest-audit-toolbar { margin-bottom: 12px; }
+.backtest-audit-table-wrap { max-height: 72vh; }
+.backtest-audit-table-wrap table { min-width: 1320px; }
+.backtest-audit-table-wrap td { vertical-align: top; }
+.backtest-audit-table-wrap td strong,
+.backtest-audit-table-wrap td small {
+  display: block;
+}
+.backtest-audit-table-wrap td small {
+  margin-top: 4px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.backtest-audit-table-wrap .review-reason {
+  min-width: 310px;
+  white-space: normal;
+}
+.audit-warning {
+  padding: 10px 12px;
+  border-left: 3px solid var(--amber);
+  background: rgba(229, 185, 79, .07);
+  color: #cbd5d9;
+}
+@media (max-width: 720px) {
+  .backtest-audit-table-wrap {
+    max-height: none;
+    overflow-x: visible;
+  }
+  .backtest-audit-table-wrap table,
+  .backtest-audit-table-wrap tbody,
+  .backtest-audit-table-wrap tr,
+  .backtest-audit-table-wrap td {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .backtest-audit-table-wrap thead { display: none; }
+  .backtest-audit-table-wrap tbody {
+    display: grid;
+    gap: 10px;
+  }
+  .backtest-audit-table-wrap tbody tr {
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #141c20;
+  }
+  .backtest-audit-table-wrap tbody td {
+    padding: 7px 0;
+    border: 0;
+    border-bottom: 1px solid rgba(85, 99, 106, .35);
+    white-space: normal;
+  }
+  .backtest-audit-table-wrap tbody td:last-child {
+    border-bottom: 0;
+  }
+  .backtest-audit-table-wrap tbody td::before {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .backtest-audit-table-wrap tbody td:nth-child(1)::before {
+    content: "日期";
+  }
+  .backtest-audit-table-wrap tbody td:nth-child(2)::before {
+    content: "股票 / 板块";
+  }
+  .backtest-audit-table-wrap tbody td:nth-child(3)::before {
+    content: "信号 / 买入代理";
+  }
+  .backtest-audit-table-wrap tbody td:nth-child(4)::before {
+    content: "入选依据";
+  }
+  .backtest-audit-table-wrap tbody td:nth-child(5)::before {
+    content: "核心指标";
+  }
+  .backtest-audit-table-wrap tbody td:nth-child(6)::before {
+    content: "卖出代理";
+  }
+  .backtest-audit-table-wrap tbody td:nth-child(7)::before {
+    content: "逐笔结果";
+  }
+  .backtest-audit-table-wrap tbody td:nth-child(8)::before {
+    content: "证据状态";
+  }
+}
 .entry-tags {
   min-width: 156px;
   display: flex;

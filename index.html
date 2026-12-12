@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261212-final-strategies-v1">
+  <link rel="stylesheet" href="styles.css?v=20261212-falcon-audit-v1">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261212-final-strategies-v1" defer></script>
+  <script src="app.js?v=20261212-falcon-audit-v1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -37,7 +37,7 @@
     <button data-view="hot-rank" type="button">同花顺热榜</button>
     <button data-view="account" type="button">擒龙 V555 账户</button>
     <button data-view="candidates" type="button">擒龙 V555 历史选股</button>
-    <button data-view="core-research" type="button">猎鹰最终版历史选股</button>
+    <button data-view="core-research" type="button">猎鹰历史审计</button>
   </nav>
 
   <section id="operations-panel" class="operations-panel" hidden>
@@ -343,6 +343,35 @@
         </div>
         <div class="table-wrap candidate-table-wrap">
           <table id="core-research-table"></table>
+        </div>
+      </section>
+      <section class="panel backtest-audit-panel">
+        <div class="panel-head">
+          <div>
+            <h2>236%方案历史近似回测</h2>
+            <p>逐笔人工复核入选理由、买卖代理与结果</p>
+          </div>
+          <span id="backtest-audit-status" class="status warning">历史近似</span>
+        </div>
+        <div id="backtest-audit-kpis"
+             class="kpi-grid candidate-kpi-grid"></div>
+        <p id="backtest-audit-notice"
+           class="core-research-notice audit-warning"></p>
+        <div class="toolbar backtest-audit-toolbar">
+          <label>结果<select id="backtest-audit-result">
+            <option value="all">全部</option>
+            <option value="profit">盈利</option>
+            <option value="loss">亏损</option>
+          </select></label>
+          <label>入选方式<select id="backtest-audit-mode">
+            <option value="all">全部</option>
+            <option value="qualified_direct">直接成交</option>
+            <option value="high_entry_wait_confirmed">等待确认</option>
+          </select></label>
+          <span id="backtest-audit-count" class="toolbar-count">--</span>
+        </div>
+        <div class="table-wrap backtest-audit-table-wrap">
+          <table id="backtest-audit-table"></table>
         </div>
       </section>
     </section>

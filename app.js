@@ -2084,6 +2084,90 @@ function renderCoreResearch() {
     </td></tr>`}</tbody>`;
 }
 
+function backtestAuditRows() {
+  const audit = DATA.falcon_backtest_audit;
+  if (!audit) return [];
+  const year = $('#core-research-year').value;
+  const search = $('#core-research-search').value.trim().toLowerCase();
+  const result = $('#backtest-audit-result').value;
+  const mode = $('#backtest-audit-mode').value;
+  return audit.rows.filter((row) => {
+    if (year !== 'all' && String(row.day).slice(0, 4) !== year) return false;
+    if (result !== 'all' && row.outcome !== result) return false;
+    if (mode !== 'all' && row.entry_mode !== mode) return false;
+    const haystack = [
+      row.code, row.name, row.sector_code, row.sector_name,
+      row.recommendation_reason,
+    ].join(' ').toLowerCase();
+    return !search || haystack.includes(search);
+  });
+}
+
+function renderBacktestAudit() {
+  const audit = DATA.falcon_backtest_audit;
+  if (!audit) {
+    $('#backtest-audit-kpis').innerHTML = '';
+    $('#backtest-audit-count').textContent = '无数据';
+    $('#backtest-audit-notice').textContent = '历史逐笔证据不可用。';
+    $('#backtest-audit-table').innerHTML = '';
+    return;
+  }
+  $('#backtest-audit-kpis').innerHTML = [
+    kpi('可评估交易日', String(audit.evaluated_days),
+      `${audit.trade_days}日交易，${audit.cash_days}日空仓`),
+    kpi('历史回测个股', String(audit.trade_days),
+      `${dayText(audit.from_day)} - ${dayText(audit.through_day)}`),
+    kpi('逐笔收益算术和',
+      signedPct(audit.cumulative_return_no_compounding),
+      '固定预算逐笔相加，非账户总收益',
+      tone(audit.cumulative_return_no_compounding)),
+    kpi('胜率 / 最大回撤',
+      `${pct(audit.win_rate)} / ${pct(audit.maximum_drawdown)}`,
+      '历史近似回测口径'),
+  ].join('');
+  $('#backtest-audit-notice').textContent = [
+    '以下196笔是“236%方案”的原始历史近似回测台账，供人工检查入选是否合理。',
+    '它不是 falcon_v2_236_final 的严格逐日回放，不是真实成交，也不是账户资金曲线。',
+    ...(audit.limitations || []),
+  ].join(' ');
+  const rows = backtestAuditRows();
+  $('#backtest-audit-count').textContent =
+    `${rows.length} / ${audit.trade_days}`;
+  const modeLabels = {
+    qualified_direct: '合格后直接成交',
+    high_entry_wait_confirmed: '高位等待确认',
+  };
+  $('#backtest-audit-table').innerHTML = `
+    <thead><tr>
+      <th>日期</th><th>股票 / 板块</th><th>信号 / 买入代理</th>
+      <th>入选依据</th><th>核心指标</th><th>卖出代理</th>
+      <th>逐笔结果</th><th>证据状态</th>
+    </tr></thead>
+    <tbody>${rows.map((row) => `<tr>
+      <td>${dayText(row.day)}</td>
+      <td><strong>${escapeHtml(row.name)}</strong>
+        <small>${escapeHtml(row.code)} · ${
+          escapeHtml(row.sector_name || '--')}</small></td>
+      <td><strong>${dateTime(row.signal_at)}</strong>
+        <small>${dateTime(row.buy_at)} · ¥${
+          Number(row.buy_price).toFixed(2)} · 前收${signedPct(
+            row.entry_return)}</small></td>
+      <td class="review-reason">
+        <strong>${escapeHtml(modeLabels[row.entry_mode] || row.entry_mode)}</strong>
+        <small>${escapeHtml(row.recommendation_reason)}</small></td>
+      <td><strong>核心分 ${Number(row.core_score).toFixed(3)}</strong>
+        <small>领先差 ${Number(row.lead_margin) >= 0 ? '+' : ''}${
+          Number(row.lead_margin).toFixed(3)}${
+          row.wait_minutes ? ` · 等待${row.wait_minutes}分钟` : ''}</small></td>
+      <td><strong>${dateTime(row.sell_at)}</strong>
+        <small>¥${Number(row.sell_price).toFixed(2)} · ${
+          escapeHtml(exitReasonText(row.exit_reason))}</small></td>
+      <td class="${tone(row.net_return)}">${signedPct(row.net_return)}</td>
+      <td><span class="audit-badge warning">历史近似回测</span>
+        <small class="audit-note">待人工判断合理性</small></td>
+    </tr>`).join('')}</tbody>`;
+}
+
 const reviewModeLabel = row => row.mode_label || '擒龙 V555';
 
 function refreshReviewDates(preferLive = false) {
@@ -2525,8 +2609,18 @@ function bind() {
   ['#candidate-year', '#candidate-status', '#candidate-result'].forEach((selector) =>
     $(selector).addEventListener('change', renderCandidates));
   $('#candidate-search').addEventListener('input', renderCandidates);
-  $('#core-research-year').addEventListener('change', renderCoreResearch);
-  $('#core-research-search').addEventListener('input', renderCoreResearch);
+  $('#core-research-year').addEventListener('change', () => {
+    renderCoreResearch();
+    renderBacktestAudit();
+  });
+  $('#core-research-search').addEventListener('input', () => {
+    renderCoreResearch();
+    renderBacktestAudit();
+  });
+  $('#backtest-audit-result').addEventListener(
+    'change', renderBacktestAudit);
+  $('#backtest-audit-mode').addEventListener(
+    'change', renderBacktestAudit);
   $('#review-date').addEventListener('change', () => {
     REVIEW_TOUCHED = true;
     renderDailyReview();
@@ -2622,6 +2716,13 @@ async function start() {
       throw new Error('猎鹰最终协议历史数据不可用');
     }
     if (
+      DATA.falcon_backtest_audit?.schema
+      !== 'awakening-falcon-236-backtest-audit-v1'
+      || DATA.falcon_backtest_audit?.trade_days !== 196
+    ) {
+      throw new Error('猎鹰236%历史回测审计数据不可用');
+    }
+    if (
       DATA.ths_hot_rank_history?.schema
       !== 'awakening-ths-hot-rank-dashboard-v1'
     ) {
@@ -2638,6 +2739,7 @@ async function start() {
     renderAccount();
     renderCandidates();
     renderCoreResearch();
+    renderBacktestAudit();
     refreshReviewDates(Boolean(LIVE_DATA));
     initHotRank();
     bind();
