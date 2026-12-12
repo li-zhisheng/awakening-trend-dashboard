@@ -216,7 +216,7 @@ function renderOperations(payload) {
     `应有完整行情截至 ${dayText(period.expected_market_day)}`,
     `worker最后记录 ${dateTime(payload.last_worker_update)}`,
     `盘前擒龙 ${readinessText(readiness.qinlong_v555)}；猎鹰 ${
-      readinessText(readiness.falcon_v2)}；擒龙板块补充 ${
+      readinessText(readiness.falcon_v2)}；擒龙内部板块能力 ${
       readinessText(capability.qinlong_sector_supplement)}；历史覆盖 ${
       readinessText(payload.preflight_market_archive_ready)}；完整归档 ${
       readinessText(payload.preflight_archive_ready)}`,
@@ -1880,33 +1880,29 @@ async function openCandidateMarket(row, initialView = 'daily') {
   $('#detail-return').textContent = pct(row.net_return);
   $('#detail-return').className = tone(row.net_return);
   $('#detail-support').textContent =
-    row.mode_id === 'strongest_sector_complement'
-      ? `板块代理 · ${row.sector_name || row.sector_code || '--'}`
-      : row.dynamic_support_touched
-        ? `10:00前触达 · ${
-          String(row.dynamic_support_entry_clock).padStart(4, '0')
-        } · ¥${Number(row.dynamic_support_price).toFixed(2)}`
-        : [
-        row.late_dynamic_support_touched
-          ? `订单到期后 ${String(row.full_day_dynamic_support_touch_clock).padStart(4, '0')} 触达`
-          : '全天未触达动态支撑',
-        finiteNumber(row.maximum_pullback_discount)
-          ? `10:00前最大回落 ${pct(row.maximum_pullback_discount)}`
-          : '',
-        row.maximum_pullback_clock
-          ? String(row.maximum_pullback_clock).padStart(4, '0')
-          : '',
-        ].filter(Boolean).join(' · ');
-  $('#detail-prior-day').textContent =
-    row.mode_id === 'strongest_sector_complement'
-      ? '使用过去20日代理统计'
+    row.dynamic_support_touched
+      ? `10:00前触达 · ${
+        String(row.dynamic_support_entry_clock).padStart(4, '0')
+      } · ¥${Number(row.dynamic_support_price).toFixed(2)}`
       : [
-        row.previous_day_closed_limit_up
-          ? '涨停' : signedPct(row.previous_day_return),
-        Number.isFinite(Number(row.previous_day_amount_ratio))
-          ? `量比 ${Number(row.previous_day_amount_ratio).toFixed(2)}`
-          : '',
+      row.late_dynamic_support_touched
+        ? `订单到期后 ${String(row.full_day_dynamic_support_touch_clock).padStart(4, '0')} 触达`
+        : '全天未触达动态支撑',
+      finiteNumber(row.maximum_pullback_discount)
+        ? `10:00前最大回落 ${pct(row.maximum_pullback_discount)}`
+        : '',
+      row.maximum_pullback_clock
+        ? String(row.maximum_pullback_clock).padStart(4, '0')
+        : '',
       ].filter(Boolean).join(' · ');
+  $('#detail-prior-day').textContent =
+    [
+      row.previous_day_closed_limit_up
+        ? '涨停' : signedPct(row.previous_day_return),
+      Number.isFinite(Number(row.previous_day_amount_ratio))
+        ? `量比 ${Number(row.previous_day_amount_ratio).toFixed(2)}`
+        : '',
+    ].filter(Boolean).join(' · ');
   $('#stock-market-status').textContent = '正在读取日K与分时';
   $('#stock-minute-nav').hidden = true;
   $('#stock-minute-date').innerHTML = '';
@@ -1943,87 +1939,30 @@ function candidateRows() {
   const year = $('#candidate-year').value;
   const status = $('#candidate-status').value;
   const result = $('#candidate-result').value;
-  const study = $('#candidate-study').value;
   const search = $('#candidate-search').value.trim().toLowerCase();
   return DATA.candidate_rows.filter((row) => {
     if (year !== 'all' && String(row.year) !== year) return false;
     if (status !== 'all' && row.candidate_status !== status) return false;
     if (result === 'profit' && Number(row.net_return) <= 0) return false;
     if (result === 'loss' && Number(row.net_return) >= 0) return false;
-    if (study === 'sector_divergence' && !row.sector_divergence) return false;
-    if (
-      study === 'no_pullback'
-      && !(row.dynamic_support_unfilled ?? row.no_pullback_opportunity)
-    ) return false;
-    if (
-      study === 'divergence_no_pullback'
-      && !(
-        row.sector_divergence
-        && (row.dynamic_support_unfilled ?? row.no_pullback_opportunity)
-      )
-    ) return false;
-    if (
-      study === 'previous_limit_up'
-      && !row.previous_day_closed_limit_up
-    ) return false;
     return !search || `${row.code} ${row.name}`.toLowerCase().includes(search);
   });
 }
 
-function renderStudySummary() {
-  const selected = $('#candidate-study').value;
-  const keys = {
-    all: 'all',
-    sector_divergence: 'sector_divergence',
-    no_pullback: 'no_pullback',
-    divergence_no_pullback: 'sector_divergence_no_pullback',
-    previous_limit_up: 'previous_day_limit_up',
-  };
-  const node = DATA.entry_research?.groups?.[keys[selected]];
-  if (!node) {
-    $('#study-summary').innerHTML = '';
-    return;
-  }
-  const sectors = (node.top_sectors || []).slice(0, 5)
-    .map(item => `${item.name} ${item.count}`).join(' · ');
-  $('#study-summary').innerHTML = [
-    ['研究样本', String(node.count)],
-    ['胜率', pct(node.win_rate)],
-    ['中位净收益', signedPct(node.median_net_return)],
-    ['平均市场涨幅', signedPct(node.mean_market_return_0935)],
-    ['强势股占比', pct(node.mean_strong_ratio_0935)],
-    ['板块背离率', pct(node.sector_divergence_rate)],
-    ['10点后支撑触达率', pct(node.late_support_touch_rate)],
-    ['前日涨停率', pct(node.previous_day_limit_up_rate)],
-    [
-      '前日成交活跃度',
-      Number.isFinite(Number(node.mean_previous_day_amount_ratio))
-        ? `${Number(node.mean_previous_day_amount_ratio).toFixed(2)}x`
-        : '--',
-    ],
-    ['高频板块', sectors || '--', 'sector-list'],
-  ].map(([label, value, className = '']) =>
-    `<div class="${className}"><span>${escapeHtml(label)}</span>`
-    + `<strong>${escapeHtml(value)}</strong></div>`).join('');
-}
-
 function renderCandidates() {
   const counts = DATA.candidate_scope.counts;
-  const researchCounts = DATA.entry_research?.display_counts || {};
   $('#candidate-kpis').innerHTML = [
-    kpi('候选总数', String(counts.total), '完整每日 Top2 轴'),
+    kpi('V555候选总数', String(counts.total), '完整每日 Top2 轴'),
     kpi('主账户交易', String(counts.primary_trade), '实际进入冻结账户'),
     kpi('观察候选', String(counts.observation_candidate), '持仓或暂停期间'),
-    kpi('板块背离', String(researchCounts.sector_divergence || 0), '09:36 个股/板块不同步'),
+    kpi('成交受限', String(counts.entry_unfillable || 0), '09:37未满足成交约束'),
     kpi(
-      '支撑未成交',
-      String(researchCounts.no_pullback || 0),
-      `10:00前未触达，其中 ${researchCounts.late_dynamic_support_touched || 0} 只当天后续触达`,
+      '盘后恢复',
+      String(counts.postclose_recovered_candidate || 0),
+      '权威分钟复算，仅作历史证据',
     ),
-    kpi('前日涨停', String(researchCounts.previous_day_limit_up || 0), '前一交易日收盘封板'),
   ].join('');
   const rows = candidateRows();
-  renderStudySummary();
   $('#candidate-count').textContent = `${rows.length} / ${counts.total}`;
   const statusLabels = {
     primary_trade: '主账户交易',
@@ -2082,30 +2021,12 @@ function renderCandidates() {
 }
 
 function coreResearchRows() {
-  const research = DATA.falcon_core_research;
-  if (!research) return [];
+  const history = DATA.falcon_policy_history;
+  if (!history) return [];
   const year = $('#core-research-year').value;
-  const status = $('#core-research-status').value;
-  const flow = $('#core-research-flow').value;
   const search = $('#core-research-search').value.trim().toLowerCase();
-  return research.rows.filter((row) => {
+  return history.rows.filter((row) => {
     if (year !== 'all' && String(row.day).slice(0, 4) !== year) return false;
-    if (status === 'strict' && !row.frontline) return false;
-    if (status === 'strong' && !row.strong_core) return false;
-    if (status === 'non_strict' && row.frontline) return false;
-    if (
-      flow === 'positive'
-      && !(finiteNumber(row.interval_main_net_cny)
-        && Number(row.interval_main_net_cny) > 0)
-    ) return false;
-    if (
-      flow === 'negative'
-      && !(finiteNumber(row.interval_main_net_cny)
-        && Number(row.interval_main_net_cny) < 0)
-    ) return false;
-    if (flow === 'missing' && finiteNumber(row.interval_main_net_cny)) {
-      return false;
-    }
     const haystack = [
       row.code, row.name, row.sector_code, row.sector_name,
     ].join(' ').toLowerCase();
@@ -2113,131 +2034,57 @@ function coreResearchRows() {
   });
 }
 
-function coreOutcomeBadge(row) {
-  if (row.frontline) {
-    return '<span class="badge core-strict">严格核心</span>';
-  }
-  if (row.strong_core) {
-    return '<span class="badge core-strong">强势核心</span>';
-  }
-  return '<span class="badge core-non-strict">非严格核心</span>';
-}
-
 function renderCoreResearch() {
-  const research = DATA.falcon_core_research;
-  if (!research) {
+  const history = DATA.falcon_policy_history;
+  if (!history) {
     $('#core-research-kpis').innerHTML = '';
     $('#core-research-count').textContent = '无数据';
-    $('#core-research-notice').textContent = '研究明细尚未注入。';
+    $('#core-research-notice').textContent = '最终协议历史结论不可用。';
     $('#core-research-table').innerHTML = '';
     return;
   }
-  const summary = research.summary;
-  const strict = summary.strict_core;
-  const nonStrict = summary.non_strict_core;
+  $('#core-research-protocol').textContent = history.protocol_revision;
+  $('#core-research-protocol').className = 'status ready';
   $('#core-research-kpis').innerHTML = [
-    kpi('逐笔样本', String(summary.records), '每个交易日一只，不省略'),
-    kpi(
-      '平均买点',
-      signedPct(summary.mean_entry_return),
-      `中位数 ${signedPct(summary.median_entry_return)}`,
-    ),
-    kpi(
-      '严格核心',
-      `${strict.settled_records}笔已结算`,
-      `单笔平均 ${signedPct(strict.average_dynamic_return)} · 胜率 ${
-        pct(strict.dynamic_win_rate)}`,
-    ),
-    kpi(
-      '非严格核心',
-      `${nonStrict.settled_records}笔已结算`,
-      `单笔平均 ${signedPct(nonStrict.average_dynamic_return)} · 胜率 ${
-        pct(nonStrict.dynamic_win_rate)}`,
-    ),
-    kpi(
-      '主力净额覆盖',
-      `${summary.flow_records}/${summary.records}`,
-      '同花顺 iFinD 官方历史区间',
-    ),
-    kpi(
-      '净流入占比',
-      `核心 ${pct(strict.positive_main_flow_rate)}`,
-      `非核心 ${pct(nonStrict.positive_main_flow_rate)}`,
-    ),
+    kpi('当前唯一协议', history.protocol_revision, '开发修订 r1-r36 已淘汰'),
+    kpi('已复核交易日', String(history.reviewed_days),
+      `${dayText(history.from_day)} - ${dayText(history.through_day)}`),
+    kpi('产生推荐日期', String(history.recommendation_days),
+      '只计最终协议签名结论'),
+    kpi('最终推荐股票', String(history.recommendations),
+      '无当前协议证据的日期不回填'),
   ].join('');
-  $('#core-research-notice').textContent = [
-    '收益口径仅为单笔平均收益与胜率；不是账户总收益，未建立资金曲线',
-    ...research.limitations,
-  ].join('；');
+  $('#core-research-notice').textContent =
+    '这里只展示 falcon_v2_236_final 的严格复核结果；旧核心研究、r1-r36结果和近似收益已清空，不用于补历史。';
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
-    `${rows.length} / ${summary.records}`;
-  const exitReasons = {
-    hard_stop: '硬止损',
-    profit_giveback: '盈利回撤',
-    dplus1_1456_fallback: '次日14:56',
-  };
+    `${rows.length} / ${history.recommendations}`;
   $('#core-research-table').innerHTML = `
     <thead><tr>
-      <th>日期</th><th>板块</th><th>股票</th><th>事后结果</th>
-      <th>信号时间 / 涨幅</th><th>买点时间 / 价格 / 涨幅</th>
-      <th>主力净额窗口 / 净额</th><th>净额占成交额</th>
-      <th>买后最低时间 / 涨幅</th><th>最低价较买点</th>
-      <th>最大浮亏</th>
-      <th>开盘到收盘</th><th>买入到收盘</th>
-      <th>板块收盘分位</th><th>T+1退出</th><th>T+1净收益</th>
+      <th>日期</th><th>股票</th><th>板块</th><th>信号时间</th>
+      <th>参考买价</th><th>等级</th><th>热榜</th><th>推荐理由</th>
+      <th>协议状态</th>
     </tr></thead>
-    <tbody>${rows.map((row) => `<tr>
+    <tbody>${rows.length ? rows.map((row) => `<tr>
       <td>${dayText(row.day)}</td>
-      <td><strong>${escapeHtml(row.sector_name)}</strong>
-        <small>${escapeHtml(row.sector_code)}</small></td>
       <td><strong>${escapeHtml(row.name)}</strong>
         <small>${escapeHtml(row.code)}</small></td>
-      <td>${coreOutcomeBadge(row)}</td>
-      <td class="${tone(row.signal_return)}">
-        <strong>${escapeHtml(row.signal_clock)}</strong>
-        <small>${signedPct(row.signal_return)}</small></td>
-      <td class="${tone(row.entry_return)}">
-        <strong>${escapeHtml(row.fill_clock)} · ¥${
-          Number(row.entry_price).toFixed(2)}</strong>
-        <small>${signedPct(row.entry_return)}</small></td>
-      <td class="${tone(row.interval_main_net_cny)}">
-        <strong>${row.main_flow_window_start
-          ? `${row.main_flow_window_start}–${row.main_flow_window_end}`
-          : '--'}</strong>
-        <small>${compactCny(row.interval_main_net_cny)}</small></td>
-      <td class="${tone(row.interval_main_net_ratio)}">${
-        signedPct(row.interval_main_net_ratio)}</td>
-      <td class="${tone(row.post_fill_low_return)}">
-        <strong>${escapeHtml(row.post_fill_low_clock || '--')}</strong>
-        <small>${signedPct(row.post_fill_low_return)}</small></td>
-      <td class="${tone(row.post_fill_drawdown)}">${
-        signedPct(row.post_fill_drawdown)}</td>
-      <td class="${tone(row.maximum_floating_loss_return)}">${
-        signedPct(row.maximum_floating_loss_return)}</td>
-      <td class="${tone(row.open_close_return)}">${
-        signedPct(row.open_close_return)}</td>
-      <td class="${tone(row.fill_to_close_return)}">${
-        signedPct(row.fill_to_close_return)}</td>
-      <td>${pct(row.sector_finish_percentile)}</td>
-      <td><strong>${row.dynamic_exit_day
-          ? `${dayText(row.dynamic_exit_day)} ${row.dynamic_exit_clock}`
-          : '--'}</strong>
-        <small>${escapeHtml(
-          exitReasons[row.dynamic_exit_reason] || row.dynamic_exit_reason || '',
-        )}</small></td>
-      <td class="${tone(row.dynamic_net_return)}">${
-        signedPct(row.dynamic_net_return)}</td>
-    </tr>`).join('')}</tbody>`;
+      <td>${escapeHtml(row.sector_name || '--')}</td>
+      <td>${dateTime(row.signal_at)}</td>
+      <td>${finiteNumber(row.buy_price)
+        ? `¥${Number(row.buy_price).toFixed(2)}` : '--'}</td>
+      <td>${escapeHtml(row.grade || '--')}</td>
+      <td>${finiteNumber(row.hot_rank) ? `#${row.hot_rank}` : '--'}</td>
+      <td class="review-reason">${
+        escapeHtml(row.recommendation_reason || '--')}</td>
+      <td><span class="audit-badge ready">最终协议复核</span></td>
+    </tr>`).join('') : `<tr><td colspan="9" class="review-empty">
+      当前最终协议已复核 ${history.reviewed_days} 个交易日，未产生有效推荐；
+      旧版本结果不会回填。
+    </td></tr>`}</tbody>`;
 }
 
-const reviewModeLabel = row => (
-  row.mode_label
-  || (
-    row.mode_id === 'strongest_sector_complement'
-      ? '板块补充' : '强势追涨'
-  )
-);
+const reviewModeLabel = row => row.mode_label || '擒龙 V555';
 
 function refreshReviewDates(preferLive = false) {
   const strategyReview = DATA.production_strategy_review || {};
@@ -2656,56 +2503,6 @@ function initHotRank() {
   renderHotRank();
 }
 
-function renderFusionOverview() {
-  const fusion = DATA.strategy_fusion;
-  if (!fusion) {
-    $('#fusion-state').textContent = '融合数据不可用';
-    $('#fusion-state').className = 'status error';
-    return;
-  }
-  const overall = fusion.overall;
-  const v555Trades = fusion.annual.reduce(
-    (sum, row) => sum + row.v555_trades, 0);
-  const sectorTrades = fusion.annual.reduce(
-    (sum, row) => sum + row.sector_trades, 0);
-  $('#fusion-state').textContent = '独立审计通过';
-  $('#fusion-state').className = 'status ready';
-  $('#fusion-kpis').innerHTML = [
-    kpi(
-      '实际交易覆盖',
-      pct(overall.coverage),
-      `${overall.trade_days}/${overall.trading_days}个交易日`,
-    ),
-    kpi('强势追涨主策略', String(v555Trades), '实际可交易机会'),
-    kpi('板块补充', String(sectorTrades), '仅填补强势追涨空缺日'),
-    kpi(
-      '每日最终建议',
-      '≤1只',
-      '09:37按可买性顺延，也可空仓',
-    ),
-  ].join('');
-  $('#fusion-policy').textContent = (
-    `${fusion.recommendation_policy}；下表收益数字为逐笔净收益率简单相加，`
-    + '不是账户年收益率，不能用于计算实际资金增值。'
-  );
-  $('#fusion-annual-table').innerHTML = `
-    <thead><tr><th>年份</th><th>覆盖交易日</th><th>覆盖率</th>
-      <th>强势追涨逐笔和</th><th>板块补充逐笔和</th>
-      <th>全部机会逐笔和（非账户收益）</th></tr></thead>
-    <tbody>${fusion.annual.map(row => `<tr>
-      <td data-label="年份">${row.year}</td>
-      <td data-label="覆盖交易日">${row.trade_days}/${row.trading_days}</td>
-      <td data-label="覆盖率">${pct(row.coverage)}</td>
-      <td data-label="强势追涨逐笔和">${row.v555_trades}笔 · Σ ${
-        signedPct(row.v555_sum_return)}</td>
-      <td data-label="板块补充逐笔和">${row.sector_trades}笔 · Σ ${
-        signedPct(row.sector_sum_return)}</td>
-      <td data-label="全部机会逐笔和（非账户收益）" class="${
-        tone(row.combined_sum_return)}">Σ ${
-        signedPct(row.combined_sum_return)}</td>
-    </tr>`).join('')}</tbody>`;
-}
-
 function setActiveView(button) {
   const viewName = button.dataset.view;
   document.body.dataset.view = viewName;
@@ -2725,15 +2522,10 @@ function bind() {
   document.querySelectorAll('[data-view]').forEach((button) => {
     button.addEventListener('click', () => setActiveView(button));
   });
-  ['#candidate-year', '#candidate-status', '#candidate-result', '#candidate-study'].forEach((selector) =>
+  ['#candidate-year', '#candidate-status', '#candidate-result'].forEach((selector) =>
     $(selector).addEventListener('change', renderCandidates));
   $('#candidate-search').addEventListener('input', renderCandidates);
-  [
-    '#core-research-year',
-    '#core-research-status',
-    '#core-research-flow',
-  ].forEach((selector) =>
-    $(selector).addEventListener('change', renderCoreResearch));
+  $('#core-research-year').addEventListener('change', renderCoreResearch);
   $('#core-research-search').addEventListener('input', renderCoreResearch);
   $('#review-date').addEventListener('change', () => {
     REVIEW_TOUCHED = true;
@@ -2812,7 +2604,7 @@ async function start() {
     const response = await fetch(`data.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     DATA = await response.json();
-    if (DATA.schema !== 'awakening-dual-strategy-dashboard-v4') {
+    if (DATA.schema !== 'awakening-active-strategy-dashboard-v1') {
       throw new Error('数据版本不匹配');
     }
     if (
@@ -2820,6 +2612,14 @@ async function start() {
       !== 'awakening-production-strategy-review-v1'
     ) {
       throw new Error('双策略复盘数据不可用');
+    }
+    if (
+      DATA.falcon_policy_history?.schema
+      !== 'awakening-falcon-final-policy-history-v1'
+      || DATA.falcon_policy_history?.protocol_revision
+      !== 'falcon_v2_236_final'
+    ) {
+      throw new Error('猎鹰最终协议历史数据不可用');
     }
     if (
       DATA.ths_hot_rank_history?.schema
@@ -2836,7 +2636,6 @@ async function start() {
         ? savedCapital : DATA.simulation.reference_initial_capital,
     );
     renderAccount();
-    renderFusionOverview();
     renderCandidates();
     renderCoreResearch();
     refreshReviewDates(Boolean(LIVE_DATA));
@@ -2859,7 +2658,6 @@ const LIVE_STATUS = {
     cls: 'flat',
   },
   shadow_candidates_ready: { label: '实时影子 · 待盘后复核', cls: '' },
-  sector_candidate_ready: { label: '已退役板块补充历史信号', cls: 'flat' },
   market_gate_blocked: { label: '市场门未通过 · 今日空仓', cls: 'flat' },
   shadow_abstain: { label: '09:36确认后无候选 · 今日空仓', cls: 'flat' },
   verified_match: { label: 'SuperMind 权威复核一致', cls: 'verified' },
@@ -2986,8 +2784,7 @@ function renderLive(payload) {
       ? `（${entryRows.length}只）` : ''}</strong><span>${
       escapeHtml(finalCandidate.code || '')} ${
       escapeHtml(finalCandidate.name || '')}</span><small>${
-      final.source === 'v555_continuation'
-        ? '强势追涨独立候选' : '板块补充独立候选'
+      '擒龙 V555 候选'
     } · ${Number(finalCandidate.queue_rank) > 1
       ? `前${Number(finalCandidate.queue_rank) - 1}只不可买后顺延`
       : '队列首选'} · 09:37可买性确认</small>`;
@@ -3015,33 +2812,14 @@ function renderLive(payload) {
       unavailable_reason: payload.market?.gate_passed
         ? '09:36确认后无候选' : '市场门未通过',
     }];
-  const sectorNode = payload.sector_candidate || {};
-  const sectorCandidate = sectorNode.gate_passed && sectorNode.candidate
-    ? [{
-      ...sectorNode.candidate,
-      rank: 1,
-      candidate_source: 'strongest_sector',
-      sector_name: sectorNode.sector?.name || '',
-      gate_passed: Boolean(sectorNode.gate_passed),
-      indicative_price: sectorNode.candidate.price_0936,
-    }] : [{
-      candidate_source: 'strongest_sector',
-      rank: 1,
-      unavailable: true,
-      sector_name: sectorNode.sector?.name || '',
-      unavailable_reason: (sectorNode.reasons || []).join('、')
-        || '当前无有效候选',
-    }];
-  const candidates = [...v555Candidates, ...sectorCandidate];
+  const candidates = v555Candidates;
   const cards = $('#live-cards');
   if (candidates.length) {
     cards.innerHTML = candidates.map((row) => {
       if (row.unavailable) {
-        const sourceLabel = row.candidate_source === 'v555'
-          ? '强势追涨独立候选' : '板块补充独立候选';
         return `<article class="live-card unavailable">
           <div class="live-card-top">
-            <span class="live-rank">${sourceLabel}</span>
+            <span class="live-rank">擒龙 V555 候选</span>
           </div>
           <div class="live-unavailable">本路暂无候选</div>
           <div class="live-gate">${escapeHtml(row.unavailable_reason)}</div>
@@ -3049,14 +2827,8 @@ function renderLive(payload) {
       }
       const chosen = final.status === 'recommended'
         && String(finalCandidate.code) === String(row.code)
-        && (
-          (final.source === 'v555_continuation'
-            && row.candidate_source === 'v555')
-          || (final.source === 'strongest_sector_complement'
-            && row.candidate_source === 'strongest_sector')
-        );
-      const sourceLabel = row.candidate_source === 'v555'
-        ? `强势追涨 #${row.rank}` : `板块补充 #1 · ${row.sector_name || '--'}`;
+        && final.source === 'v555_continuation';
+      const sourceLabel = `擒龙 V555 #${row.rank}`;
       return `
       <article class="live-card ${chosen ? 'chosen' : ''}">
         <div class="live-card-top">
@@ -3082,12 +2854,6 @@ function renderLive(payload) {
             <strong class="live-flat" style="font-size:12px">${
               escapeHtml((row.quote_at_0936 || '').replace('T', ' ').slice(0, 16))}</strong></div>
         </div>
-        ${row.candidate_source === 'strongest_sector'
-          ? `<div class="live-gate ${row.gate_passed ? 'passed' : ''}">${
-            row.gate_passed
-              ? '板块补充独立门控通过'
-              : '板块补充独立门控未通过'
-          }</div>` : ''}
       </article>`;
     }).join('');
   } else {
@@ -3110,10 +2876,9 @@ function renderLive(payload) {
   const queueMap = new Map(queueRows.map((row) => [
     `${row.mode_id}:${row.code}`, row,
   ]));
-  const pool = (payload.match_pool || []).filter(row => !(
-    row.mode_id === 'strongest_sector_complement'
-    && row.recommendation_eligible === false
-  ));
+  const pool = (payload.match_pool || []).filter(
+    row => row.mode_id === 'v555_continuation',
+  );
   $('#live-pool-count').textContent = `${pool.length}只`;
   $('#live-pool').innerHTML = pool.length
     ? pool.map((row) => {

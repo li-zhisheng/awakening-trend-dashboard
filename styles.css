@@ -191,37 +191,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 22px 24px 48px; }
 .kpi span,
 .kpi small { display: block; color: #8f9ba1; font-size: 12px; }
 .kpi strong { display: block; margin: 9px 0 6px; font-size: 24px; letter-spacing: 0; white-space: nowrap; }
-.candidate-kpi-grid { grid-template-columns: repeat(6, minmax(130px, 1fr)); }
-.fusion-overview {
-  margin-bottom: 18px;
-  padding: 18px 0;
-  border-top: 1px solid #315d65;
-  border-bottom: 1px solid #315d65;
-}
-.fusion-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-.fusion-head h2 { margin: 0 0 4px; font-size: 18px; }
-.fusion-head p { margin: 0; color: var(--muted); font-size: 12px; }
-.fusion-kpis { grid-template-columns: repeat(4, minmax(150px, 1fr)); }
-.fusion-kpis .kpi { min-height: 98px; }
-.fusion-policy {
-  margin: 0 0 12px;
-  padding-left: 10px;
-  border-left: 3px solid var(--cyan);
-  color: #b7c4c9;
-  font-size: 12px;
-  line-height: 1.7;
-}
-.fusion-table-wrap {
-  max-height: 220px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
+.candidate-kpi-grid { grid-template-columns: repeat(5, minmax(130px, 1fr)); }
 .review-toolbar {
   display: flex;
   align-items: center;
@@ -515,28 +485,6 @@ td small { display: block; margin-top: 2px; color: #7d8a91; }
 
 
 
-.study-summary {
-  min-height: 58px;
-  margin: -4px 0 14px;
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  overflow-x: auto;
-  border-top: 1px solid #2f393e;
-  border-bottom: 1px solid #2f393e;
-  background: #11171a;
-}
-.study-summary div { min-width: max-content; }
-.study-summary span,
-.study-summary strong { display: block; }
-.study-summary span {
-  margin-bottom: 3px;
-  color: #7f8d93;
-  font-size: 10px;
-}
-.study-summary strong { color: #dbe4e7; font-size: 12px; }
-.study-summary .sector-list { min-width: 260px; white-space: normal; }
 .candidate-table-wrap { max-height: 68vh; }
 .candidate-table-wrap tbody tr:hover { background: #1c252a; }
 .candidate-stock {
@@ -565,9 +513,6 @@ td small { display: block; margin-top: 2px; color: #7d8a91; }
 .badge.primary_trade { border-color: #b6434f; color: #f06a75; }
 .badge.observation_candidate { color: #b7c1c6; }
 .badge.entry_unfillable { border-color: #2f936a; color: #46c893; }
-.badge.core-strict { border-color: #b6434f; color: #f06a75; }
-.badge.core-strong { border-color: #c69b3c; color: #e5bd5a; }
-.badge.core-non-strict { color: #9aa7ad; }
 .core-research-notice {
   margin: 0 0 14px;
   color: var(--muted);
@@ -800,7 +745,6 @@ dialog::backdrop { background: rgba(4, 8, 10, .78); }
     padding: 20px 14px;
   }
   .header-status { width: 100%; flex-wrap: wrap; }
-  .fusion-head { flex-direction: column; }
   .review-toolbar { align-items: stretch; flex-direction: column; }
   .hot-rank-controls { align-items: stretch; flex-direction: column; }
   .hot-rank-search input { width: 100%; }
@@ -812,30 +756,6 @@ dialog::backdrop { background: rgba(4, 8, 10, .78); }
   .hot-rank-stock-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hot-rank-stock-kpis > div:nth-child(2) { border-right: 0; }
   .hot-rank-stock-kpis > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
-  .fusion-table-wrap { max-height: none; overflow: visible; }
-  #fusion-annual-table thead { display: none; }
-  #fusion-annual-table tbody { display: grid; gap: 10px; }
-  #fusion-annual-table tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border: 1px solid var(--line);
-    border-radius: 6px;
-  }
-  #fusion-annual-table td {
-    min-width: 0;
-    padding: 9px 10px;
-    border-bottom: 1px solid var(--line);
-    text-align: left;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  #fusion-annual-table td::before {
-    content: attr(data-label);
-    display: block;
-    margin-bottom: 3px;
-    color: var(--muted);
-    font-size: 10px;
-  }
   .kpi-grid,
 .status-band,
 .hash-grid { grid-template-columns: 1fr; }

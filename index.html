@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261212-strategy-hot-v4">
+  <link rel="stylesheet" href="styles.css?v=20261212-final-strategies-v1">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261212-strategy-hot-v4" defer></script>
+  <script src="app.js?v=20261212-final-strategies-v1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -35,9 +35,9 @@
   <nav class="view-tabs" aria-label="主策略视图">
     <button class="active" data-view="review" type="button">擒龙 / 猎鹰</button>
     <button data-view="hot-rank" type="button">同花顺热榜</button>
-    <button data-view="account" type="button">策略总览</button>
-    <button data-view="candidates" type="button">强势追涨历史候选</button>
-    <button data-view="core-research" type="button">核心股买点研究</button>
+    <button data-view="account" type="button">擒龙 V555 账户</button>
+    <button data-view="candidates" type="button">擒龙 V555 历史选股</button>
+    <button data-view="core-research" type="button">猎鹰最终版历史选股</button>
   </nav>
 
   <section id="operations-panel" class="operations-panel" hidden>
@@ -242,20 +242,6 @@
     </section>
 
     <section id="view-account" class="view">
-      <section class="fusion-overview">
-        <div class="fusion-head">
-          <div>
-            <h2>擒龙 V555 历史回测</h2>
-            <p>冻结历史账户口径，含已退役板块补充的旧回测记录</p>
-          </div>
-          <span id="fusion-state" class="status">读取中</span>
-        </div>
-        <div id="fusion-kpis" class="kpi-grid fusion-kpis"></div>
-        <p id="fusion-policy" class="fusion-policy">--</p>
-        <div class="table-wrap fusion-table-wrap">
-          <table id="fusion-annual-table"></table>
-        </div>
-      </section>
       <section class="capital-control">
         <label for="initial-capital">初始本金</label>
         <div class="capital-input">
@@ -279,13 +265,13 @@
       <div class="split-grid">
         <section class="panel">
           <div class="panel-head">
-            <div><h2>强势追涨冻结账户</h2><p>从2024年起连续复合</p></div>
+            <div><h2>擒龙 V555 冻结账户</h2><p>从2024年起连续复合</p></div>
           </div>
           <div class="table-wrap"><table id="annual-table"></table></div>
         </section>
         <section class="panel">
           <div class="panel-head">
-            <div><h2>强势追涨风险规则</h2><p>主策略账户退出与换仓约束</p></div>
+            <div><h2>擒龙 V555 风险规则</h2><p>账户退出与换仓约束</p></div>
           </div>
           <dl id="rule-list" class="rule-list"></dl>
         </section>
@@ -320,20 +306,12 @@
           <option value="profit">盈利</option>
           <option value="loss">亏损</option>
         </select></label>
-        <label>研究标签<select id="candidate-study">
-          <option value="all">全部标签</option>
-          <option value="sector_divergence">板块背离</option>
-          <option value="no_pullback">10:00前支撑未触达</option>
-          <option value="divergence_no_pullback">背离且10:00前未触达</option>
-          <option value="previous_limit_up">前日涨停</option>
-        </select></label>
         <label>搜索<input id="candidate-search" type="search" placeholder="代码或名称"></label>
         <span id="candidate-count" class="toolbar-count">--</span>
       </div>
-      <section id="study-summary" class="study-summary"></section>
       <section class="panel">
         <div class="panel-head">
-          <div><h2>每日 Top2 候选</h2><p>09:36确认，09:37执行</p></div>
+          <div><h2>擒龙 V555 每日 Top2</h2><p>09:36确认，09:37执行</p></div>
           <span id="sync-state" class="status">--</span>
         </div>
         <div class="table-wrap candidate-table-wrap">
@@ -348,20 +326,7 @@
       <div class="toolbar">
         <label>年份<select id="core-research-year">
           <option value="all">全部</option>
-          <option value="2025">2025</option>
           <option value="2026">2026</option>
-        </select></label>
-        <label>事后结果<select id="core-research-status">
-          <option value="all">全部候选</option>
-          <option value="strict">严格核心</option>
-          <option value="strong">强势核心</option>
-          <option value="non_strict">非严格核心</option>
-        </select></label>
-        <label>主力净额<select id="core-research-flow">
-          <option value="all">全部</option>
-          <option value="positive">净流入</option>
-          <option value="negative">净流出</option>
-          <option value="missing">数据缺失</option>
         </select></label>
         <label>搜索<input id="core-research-search" type="search"
           placeholder="代码、名称或板块"></label>
@@ -371,10 +336,10 @@
       <section class="panel">
         <div class="panel-head">
           <div>
-            <h2>全成员逐笔买点</h2>
-            <p>盘中信号与成交位置，供人工对照历史主力净额</p>
+            <h2>Falcon v2 最终协议推荐</h2>
+            <p>只接受 falcon_v2_236_final 签名复核结果</p>
           </div>
-          <span class="status warning">研究数据</span>
+          <span id="core-research-protocol" class="status ready">--</span>
         </div>
         <div class="table-wrap candidate-table-wrap">
           <table id="core-research-table"></table>
