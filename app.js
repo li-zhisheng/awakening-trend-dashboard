@@ -1958,7 +1958,7 @@ function renderCoreResearch() {
       '无当前协议证据的日期不回填'),
   ].join('');
   $('#core-research-notice').textContent =
-    '这里只展示 falcon_v2_236_final 的严格复核结果；旧核心研究、r1-r36结果和近似收益已清空，不用于补历史。';
+    'falcon_v2_236_final 的严格复核目前只覆盖 2026-12-10、2026-12-11，两日均未产生推荐。下方236%历史近似回测的数据截止日是2026-12-03；2026-12-04至12-09没有最终协议同口径复核证据，不能解释为连续空仓。';
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
     `${rows.length} / ${history.recommendations}`;
@@ -2030,6 +2030,7 @@ function renderBacktestAudit() {
   ].join('');
   $('#backtest-audit-notice').textContent = [
     '以下196笔是“236%方案”的原始历史近似回测台账，供人工检查入选是否合理。',
+    '样本截止2026-12-03是回测数据边界，不是猎鹰最后一次判断出合适股票的日期。',
     '它不是 falcon_v2_236_final 的严格逐日回放，不是真实成交，也不是账户资金曲线。',
     ...(audit.limitations || []),
   ].join(' ');
