@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261212-falcon-audit-v1">
+  <link rel="stylesheet" href="styles.css?v=20261212-selection-tabs-v1">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261212-falcon-audit-v1" defer></script>
+  <script src="app.js?v=20261212-selection-tabs-v1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -35,9 +35,8 @@
   <nav class="view-tabs" aria-label="主策略视图">
     <button class="active" data-view="review" type="button">擒龙 / 猎鹰</button>
     <button data-view="hot-rank" type="button">同花顺热榜</button>
-    <button data-view="account" type="button">擒龙 V555 账户</button>
-    <button data-view="candidates" type="button">擒龙 V555 历史选股</button>
-    <button data-view="core-research" type="button">猎鹰历史审计</button>
+    <button data-view="candidates" type="button">擒龙选股</button>
+    <button data-view="core-research" type="button">猎鹰选股</button>
   </nav>
 
   <section id="operations-panel" class="operations-panel" hidden>
@@ -239,51 +238,6 @@
           </div>
         </section>
       </div>
-    </section>
-
-    <section id="view-account" class="view">
-      <section class="capital-control">
-        <label for="initial-capital">初始本金</label>
-        <div class="capital-input">
-          <span>¥</span>
-          <input id="initial-capital" type="number" min="1000" step="1000"
-                 inputmode="decimal" value="50000">
-        </div>
-        <button id="capital-reset" type="button" title="恢复冻结本金"
-                aria-label="恢复冻结本金">↺</button>
-        <span id="capital-contract">--</span>
-      </section>
-      <div id="account-kpis" class="kpi-grid"></div>
-
-      <section class="status-band">
-        <div><span>模拟区间</span><strong id="simulation-period">--</strong></div>
-        <div><span>冻结版本</span><strong id="frozen-version">--</strong></div>
-        <div><span>执行时点</span><strong id="execution-time">--</strong></div>
-        <div><span>交易记录</span><strong id="trade-count">--</strong></div>
-      </section>
-
-      <div class="split-grid">
-        <section class="panel">
-          <div class="panel-head">
-            <div><h2>擒龙 V555 冻结账户</h2><p>从2024年起连续复合</p></div>
-          </div>
-          <div class="table-wrap"><table id="annual-table"></table></div>
-        </section>
-        <section class="panel">
-          <div class="panel-head">
-            <div><h2>擒龙 V555 风险规则</h2><p>账户退出与换仓约束</p></div>
-          </div>
-          <dl id="rule-list" class="rule-list"></dl>
-        </section>
-      </div>
-
-      <section class="panel">
-        <div class="panel-head">
-          <div><h2>完整性校验</h2><p>协议、结果与候选轴</p></div>
-          <span id="integrity-state" class="status">--</span>
-        </div>
-        <div id="integrity-grid" class="hash-grid"></div>
-      </section>
     </section>
 
     <section id="view-candidates" class="view">

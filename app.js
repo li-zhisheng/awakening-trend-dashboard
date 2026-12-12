@@ -9,7 +9,6 @@ let REVIEW_TOUCHED = false;
 let HOT_RANK_DATES = [];
 let HOT_RANK_CHART = null;
 const CANDIDATE_PACK_CACHE = new Map();
-const CAPITAL_STORAGE_KEY = 'awakening.strongMomentum.initialCapital';
 const LOCAL_CONTROL_MODE = (
   window.location.protocol === 'http:'
   && ['127.0.0.1', 'localhost'].includes(window.location.hostname)
@@ -58,7 +57,6 @@ const compactCny = (value) => {
 const tone = (value) => Number(value) > 0
   ? 'profit'
   : Number(value) < 0 ? 'loss' : '';
-const shortHash = (value) => value ? `${value.slice(0, 12)}…${value.slice(-8)}` : '--';
 const dateTime = (value) => {
   if (!value) return '--';
   const date = new Date(value);
@@ -542,101 +540,6 @@ async function handlePendingOrder(event) {
   } finally {
     button.disabled = false;
   }
-}
-
-function scaledAccount(initialCapital, account, referenceCapital) {
-  const capital = Number(initialCapital);
-  const reference = Number(referenceCapital);
-  if (!Number.isFinite(capital) || capital <= 0
-      || !Number.isFinite(reference) || reference <= 0) {
-    return null;
-  }
-  const scale = capital / reference;
-  const finalAssets = Number(account.estimated_liquidation_assets) * scale;
-  return {
-    initialCapital: capital,
-    finalAssets,
-    netProfit: finalAssets - capital,
-    scale,
-    annualReturns: Object.fromEntries(
-      Object.entries(account.annual_returns).map(([year, row]) => [
-        year,
-        {
-          ...row,
-          start_nav: Number(row.start_nav) * scale,
-          end_nav: Number(row.end_nav) * scale,
-        },
-      ]),
-    ),
-  };
-}
-
-function selectedCapital() {
-  const input = $('#initial-capital');
-  const capital = Number(input.value);
-  if (!Number.isFinite(capital) || capital <= 0) {
-    input.classList.add('invalid');
-    return null;
-  }
-  input.classList.remove('invalid');
-  return capital;
-}
-
-function renderAccount() {
-  const strategy = DATA.strategy;
-  const account = strategy.account_replay;
-  const simulation = DATA.simulation;
-  const scaled = scaledAccount(
-    selectedCapital(),
-    account,
-    simulation.reference_initial_capital,
-  );
-  if (!scaled) return;
-  $('#account-kpis').innerHTML = [
-    kpi('初始本金', `¥${money(scaled.initialCapital)}`, simulation.start_day),
-    kpi('最终资金', `¥${money(scaled.finalAssets)}`, dayText(account.latest_day), tone(scaled.netProfit)),
-    kpi('累计净利润', `¥${money(scaled.netProfit)}`, '已扣冻结交易成本', tone(scaled.netProfit)),
-    kpi('累计收益率', pct(account.total_return), '冻结持仓路径', tone(account.total_return)),
-    kpi('最大回撤', pct(account.maximum_drawdown), '按日盯市', 'loss'),
-  ].join('');
-
-  $('#simulation-period').textContent =
-    `${dayText(simulation.start_day)} - ${dayText(simulation.through_day)}`;
-  $('#frozen-version').textContent = strategy.frozen_version;
-  $('#execution-time').textContent = strategy.execution;
-  $('#trade-count').textContent =
-    `${account.entries}买 / ${account.exits}卖 / ${account.rotations}换仓`;
-  $('#capital-contract').textContent = simulation.display_contract;
-
-  $('#annual-table').innerHTML = `
-    <thead><tr><th>年度</th><th>期初资产</th><th>期末资产</th><th>收益率</th></tr></thead>
-    <tbody>${Object.entries(scaled.annualReturns).map(([year, row]) => `
-      <tr><td>${year}</td><td>¥${money(row.start_nav)}</td>
-      <td>¥${money(row.end_nav)}</td>
-      <td class="${tone(row.return)}">${pct(row.return)}</td></tr>`).join('')}</tbody>`;
-
-  const rules = [
-    ['选股', strategy.selection_model],
-    ['换仓', strategy.rotation_model],
-    ['风险退出', '09:35弱势、趋势破坏或7%最大浮盈回撤'],
-    ['仓位', `${strategy.position.slots} 个槽位，单股最多 ¥${money(strategy.position.maximum_position_notional)}`],
-    ['换仓阈值', Number(strategy.rotation.threshold).toFixed(4)],
-    ['亏损暂停', strategy.risk.loss_pause ? '启用' : '关闭'],
-  ];
-  $('#rule-list').innerHTML = rules.map(([key, value]) =>
-    `<div><dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
-
-  const integrity = DATA.integrity;
-  const verified = integrity.strict_causality_verified
-    && integrity.next_minute_execution && integrity.t_plus_one;
-  $('#integrity-state').textContent = verified ? '校验通过' : '校验异常';
-  $('#integrity-state').className = `status ${verified ? 'ready' : 'error'}`;
-  $('#integrity-grid').innerHTML = [
-    ['协议', integrity.protocol_sha256],
-    ['结果', integrity.result_sha256],
-    ['候选轴', integrity.candidate_rows_sha256],
-    ['看板数据', DATA.sha256],
-  ].map(([key, value]) => `<div><span>${key}</span><code title="${value}">${shortHash(value)}</code></div>`).join('');
 }
 
 async function loadMarketAsset(path) {
@@ -2639,17 +2542,6 @@ function bind() {
   $('#hot-rank-next').addEventListener(
     'click', () => moveHotRankDate(1));
   $('#hot-rank-search').addEventListener('input', renderHotRank);
-  $('#initial-capital').addEventListener('input', renderAccount);
-  $('#initial-capital').addEventListener('change', () => {
-    const capital = selectedCapital();
-    if (capital) localStorage.setItem(CAPITAL_STORAGE_KEY, String(capital));
-  });
-  $('#capital-reset').addEventListener('click', () => {
-    const capital = DATA.simulation.reference_initial_capital;
-    $('#initial-capital').value = String(capital);
-    localStorage.removeItem(CAPITAL_STORAGE_KEY);
-    renderAccount();
-  });
   $('#stock-daily-tab').addEventListener(
     'click', () => setMarketView('daily'));
   $('#stock-minute-tab').addEventListener(
@@ -2731,12 +2623,6 @@ async function start() {
     $('#strategy-state').textContent = '擒龙 + 猎鹰 · 生产审计';
     $('#strategy-state').className = 'status ready';
     $('#generated-at').textContent = dateTime(DATA.generated_at);
-    const savedCapital = Number(localStorage.getItem(CAPITAL_STORAGE_KEY));
-    $('#initial-capital').value = String(
-      Number.isFinite(savedCapital) && savedCapital > 0
-        ? savedCapital : DATA.simulation.reference_initial_capital,
-    );
-    renderAccount();
     renderCandidates();
     renderCoreResearch();
     renderBacktestAudit();
