@@ -2239,7 +2239,11 @@ function refreshReviewDates(preferLive = false) {
   const values = new Set(
     (strategyReview.review_dates || DATA.review_dates || []).map(compactDay),
   );
-  if (LIVE_DATA?.date) values.add(compactDay(LIVE_DATA.date));
+  const liveEligible = Boolean(
+    LIVE_DATA?.date
+    && LIVE_DATA.status !== 'stale_release_waiting_next_signal'
+  );
+  if (liveEligible) values.add(compactDay(LIVE_DATA.date));
   REVIEW_DATES = [...values].filter(Boolean).sort();
   const select = $('#review-date');
   const previous = compactDay(select.value);
@@ -2248,7 +2252,7 @@ function refreshReviewDates(preferLive = false) {
       compactDay(LIVE_DATA?.date) === day ? ' · 实时' : ''
     }</option>`).join('');
   const target = (
-    preferLive && LIVE_DATA?.date
+    preferLive && liveEligible
       ? compactDay(LIVE_DATA.date)
       : REVIEW_DATES.includes(previous)
         ? previous : REVIEW_DATES.at(-1)
