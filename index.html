@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101417">
+  <link rel="icon" href="data:,">
+  <title>双策略选股看板</title>
+  <link rel="stylesheet" href="styles.css?v=20261213-falcon-v7-history290">
+  <script src="echarts.min.js"></script>
+  <script src="app.js?v=20261213-falcon-v7-history290" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">强</span>
+      <div>
+        <div class="eyebrow">AWAKENING / DUAL STRATEGY</div>
+        <h1>双策略选股</h1>
+      </div>
+    </div>
+    <div class="header-status">
+      <span id="strategy-state" class="status">读取中</span>
+      <time id="generated-at">--</time>
+      <span id="local-controls" class="local-controls" hidden>
+        <span id="repair-status" class="repair-status">连接本地后端</span>
+        <button id="repair-data" type="button" title="扫描并补全缺失数据">
+          <span aria-hidden="true">↻</span><span>补缺数据</span>
+        </button>
+      </span>
+      <button id="refresh" type="button" title="刷新数据" aria-label="刷新数据">↻</button>
+    </div>
+  </header>
+
+  <nav class="view-tabs" aria-label="主策略视图">
+    <button class="active" data-view="review" type="button">擒龙 / 猎鹰</button>
+    <button data-view="hot-rank" type="button">同花顺热榜</button>
+    <button data-view="candidates" type="button">擒龙选股</button>
+    <button data-view="core-research" type="button">猎鹰选股</button>
+  </nav>
+
+  <section id="operations-panel" class="operations-panel" hidden>
+    <div class="operations-head">
+      <strong>每日运行验收</strong>
+      <span id="operations-status" class="status">读取中</span>
+      <time id="operations-updated">--</time>
+    </div>
+    <p id="operations-summary" class="operations-summary"></p>
+    <details>
+      <summary>查看验收证据与账户差额</summary>
+      <div id="operations-checks" class="operations-checks"></div>
+      <div id="comparison-kpis" class="kpi-grid"></div>
+      <p id="comparison-notice" class="operations-summary"></p>
+      <div class="table-wrap">
+        <table id="comparison-trades"></table>
+      </div>
+    </details>
+    <section id="manual-account-panel" class="manual-account-panel" hidden>
+      <div class="paper-head">
+        <div class="paper-head-title">
+          <strong>人工账户回填</strong>
+          <span id="paper-connection" class="paper-conn">读取中</span>
+        </div>
+        <span id="paper-updated">--</span>
+      </div>
+      <div id="paper-account-strip" class="paper-account-strip"></div>
+      <div class="paper-entry-grid">
+        <form id="manual-buy-form" class="paper-buy-form">
+          <strong>买入成交</strong>
+          <label class="paper-field">代码
+            <input name="code" inputmode="numeric" pattern="[0-9]{6}"
+                   maxlength="6" required placeholder="600000">
+          </label>
+          <label class="paper-field">名称
+            <input name="name" maxlength="16" placeholder="可不填">
+          </label>
+          <label class="paper-field">成交价
+            <input name="price" type="number" min="0.001" step="0.001"
+                   inputmode="decimal" required>
+          </label>
+          <label class="paper-field">股数
+            <input name="quantity" type="number" min="100" step="100"
+                   inputmode="numeric" required>
+          </label>
+          <label class="paper-field">成交时间
+            <input name="filled_at" type="datetime-local" required>
+          </label>
+          <button type="submit">保存买入</button>
+        </form>
+        <form id="manual-sell-form" class="paper-buy-form">
+          <strong>卖出成交</strong>
+          <label class="paper-field">持仓
+            <select name="code" required></select>
+          </label>
+          <label class="paper-field">成交价
+            <input name="price" type="number" min="0.001" step="0.001"
+                   inputmode="decimal" required>
+          </label>
+          <label class="paper-field">成交时间
+            <input name="filled_at" type="datetime-local" required>
+          </label>
+          <button type="submit">保存卖出</button>
+        </form>
+      </div>
+      <div id="paper-status" class="paper-status" role="status"
+           aria-live="polite"></div>
+      <div class="paper-section-title">
+        <strong>当前持仓</strong><span id="paper-position-count">0只</span>
+      </div>
+      <div id="paper-positions" class="table-wrap"></div>
+      <div class="paper-section-title">
+        <strong>待确认卖点</strong><span id="paper-pending-count">0笔</span>
+      </div>
+      <div id="paper-orders" class="paper-orders"></div>
+      <div class="paper-section-title">
+        <strong>最近成交</strong><span id="paper-fill-count">0笔</span>
+      </div>
+      <div class="table-wrap"><table id="paper-fills"></table></div>
+    </section>
+  </section>
+
+  <section id="live-banner" class="live-banner" hidden aria-live="polite">
+    <div class="live-head">
+      <div class="live-title">
+        <span id="live-dot" class="live-dot" aria-hidden="true"></span>
+        <h2 id="live-heading">实时候选</h2>
+        <span id="live-status" class="live-chip">--</span>
+      </div>
+      <div class="live-meta">
+        <span id="live-updated">--</span>
+      </div>
+    </div>
+    <div id="live-account" class="live-account"></div>
+    <div id="live-exits" class="live-exits"></div>
+    <div id="live-final" class="live-final"></div>
+    <div id="live-cards" class="live-cards"></div>
+    <div class="live-pool-head">
+      <strong>全部模式匹配</strong>
+      <span id="live-pool-count">0只</span>
+    </div>
+    <div id="live-pool" class="live-pool"></div>
+    <div class="live-foot">
+      <span id="live-market"></span>
+      <span id="live-notice" class="live-notice"></span>
+    </div>
+  </section>
+
+  <main>
+    <section id="view-review" class="view active">
+      <section class="review-toolbar">
+        <div>
+          <span>复盘日期</span>
+          <strong id="review-day-title">--</strong>
+        </div>
+        <div class="review-date-controls">
+          <button id="review-prev" type="button"
+            title="上一信号日" aria-label="上一信号日">‹</button>
+          <select id="review-date" aria-label="选择复盘日期"></select>
+          <button id="review-next" type="button"
+            title="下一信号日" aria-label="下一信号日">›</button>
+        </div>
+      </section>
+      <div id="review-kpis" class="kpi-grid review-kpis"></div>
+      <div class="review-grid">
+        <section class="panel strategy-panel">
+          <div class="panel-head">
+            <div>
+              <h2>擒龙 V555</h2>
+              <p>09:36确认，09:37执行，按冻结协议退出</p>
+            </div>
+            <span id="review-qinlong-status" class="status">--</span>
+          </div>
+          <div class="table-wrap review-table-wrap">
+            <table id="review-qinlong"></table>
+          </div>
+        </section>
+        <section class="panel strategy-panel">
+          <div class="panel-head">
+            <div>
+              <h2>猎鹰 v7</h2>
+              <p>热榜开盘主导，核心通道使用剩余现金</p>
+            </div>
+            <span id="review-falcon-status" class="status">--</span>
+          </div>
+          <div class="table-wrap review-table-wrap">
+            <table id="review-falcon"></table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="view-hot-rank" class="view">
+      <section class="review-toolbar hot-rank-toolbar">
+        <div>
+          <span>热榜日期</span>
+          <strong id="hot-rank-day-title">--</strong>
+        </div>
+        <div class="hot-rank-controls">
+          <div class="review-date-controls">
+            <button id="hot-rank-prev" type="button"
+              title="上一交易日" aria-label="上一交易日">‹</button>
+            <select id="hot-rank-date" aria-label="选择热榜日期"></select>
+            <button id="hot-rank-next" type="button"
+              title="下一交易日" aria-label="下一交易日">›</button>
+          </div>
+          <label class="hot-rank-search">股票搜索
+            <input id="hot-rank-search" type="search"
+              placeholder="代码或名称" autocomplete="off">
+          </label>
+        </div>
+      </section>
+      <div id="hot-rank-kpis" class="kpi-grid review-kpis"></div>
+      <div class="hot-rank-grid">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>当日 Top100</h2>
+              <p>同花顺个股热度日榜，数字越小热度越高</p>
+            </div>
+            <span id="hot-rank-count" class="status">--</span>
+          </div>
+          <div class="table-wrap hot-rank-table-wrap">
+            <table id="hot-rank-table"></table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 id="hot-rank-chart-title">当日热度分布</h2>
+              <p id="hot-rank-chart-subtitle">Top20 排名</p>
+            </div>
+            <span id="hot-rank-stock-status" class="status">--</span>
+          </div>
+          <div id="hot-rank-stock-kpis" class="hot-rank-stock-kpis"></div>
+          <div id="hot-rank-chart" class="hot-rank-chart"></div>
+          <div class="table-wrap hot-rank-history-wrap">
+            <table id="hot-rank-stock-history"></table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="view-candidates" class="view">
+      <div id="candidate-kpis" class="kpi-grid candidate-kpi-grid"></div>
+      <div class="toolbar">
+        <label>年份<select id="candidate-year">
+          <option value="all">全部</option>
+          <option value="2024">2024</option>
+          <option value="2025">2025</option>
+          <option value="2026">2026</option>
+        </select></label>
+        <label>状态<select id="candidate-status">
+          <option value="all">全部候选</option>
+          <option value="production_recommendation">当时正式推荐</option>
+          <option value="primary_trade">主账户交易</option>
+          <option value="observation_candidate">观察候选</option>
+          <option value="entry_unfillable">成交约束未通过</option>
+        </select></label>
+        <label>结果<select id="candidate-result">
+          <option value="all">全部结果</option>
+          <option value="profit">盈利</option>
+          <option value="loss">亏损</option>
+        </select></label>
+        <label>搜索<input id="candidate-search" type="search" placeholder="代码或名称"></label>
+        <span id="candidate-count" class="toolbar-count">--</span>
+      </div>
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2>擒龙 V555 每日 Top2</h2><p>09:36确认，09:37执行</p></div>
+          <span id="sync-state" class="status">--</span>
+        </div>
+        <div class="table-wrap candidate-table-wrap">
+          <table id="candidate-table"></table>
+        </div>
+      </section>
+    </section>
+
+    <section id="view-core-research" class="view">
+      <div id="core-research-kpis"
+           class="kpi-grid candidate-kpi-grid"></div>
+      <div class="toolbar">
+        <label>年份<select id="core-research-year">
+          <option value="all">全部</option>
+          <option value="2026">2026</option>
+        </select></label>
+        <label>搜索<input id="core-research-search" type="search"
+          placeholder="代码、名称或板块"></label>
+        <span id="core-research-count" class="toolbar-count">--</span>
+      </div>
+      <p id="core-research-notice" class="core-research-notice"></p>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>猎鹰 v7 最终协议每日复核</h2>
+            <p>截至12月11日，推荐与空仓结论均保留</p>
+          </div>
+          <span id="core-research-protocol" class="status ready">--</span>
+        </div>
+        <div class="table-wrap candidate-table-wrap">
+          <table id="core-research-table"></table>
+        </div>
+      </section>
+      <section class="panel backtest-audit-panel">
+        <div class="panel-head">
+          <div>
+            <h2>猎鹰 v7 300日历史选股</h2>
+            <p>共享现金账本、入选理由、买卖代理与结果</p>
+          </div>
+          <span id="backtest-audit-status" class="status warning">历史近似</span>
+        </div>
+        <div id="backtest-audit-kpis"
+             class="kpi-grid candidate-kpi-grid"></div>
+        <p id="backtest-audit-notice"
+           class="core-research-notice audit-warning"></p>
+        <div class="toolbar backtest-audit-toolbar">
+          <label>结果<select id="backtest-audit-result">
+            <option value="all">全部</option>
+            <option value="profit">盈利</option>
+            <option value="loss">亏损</option>
+            <option value="not_executed">未成交</option>
+          </select></label>
+          <label>入选方式<select id="backtest-audit-mode">
+            <option value="all">全部</option>
+            <option value="qualified_direct">直接成交</option>
+            <option value="high_entry_wait_confirmed">等待确认</option>
+            <option value="hot_rank_open_0930">热榜开盘</option>
+          </select></label>
+          <span id="backtest-audit-count" class="toolbar-count">--</span>
+        </div>
+        <div class="table-wrap backtest-audit-table-wrap">
+          <table id="backtest-audit-table"></table>
+        </div>
+      </section>
+    </section>
+
+  </main>
+
+  <dialog id="stock-dialog">
+    <div class="dialog-head">
+      <div>
+        <h2 id="stock-dialog-title">候选详情</h2>
+        <p id="stock-dialog-meta">--</p>
+      </div>
+      <button id="stock-dialog-close" type="button"
+              title="关闭" aria-label="关闭">×</button>
+    </div>
+    <div id="stock-entry-tags" class="entry-tag-band"></div>
+    <div class="market-toolbar">
+      <div class="segmented" role="tablist" aria-label="行情周期">
+        <button id="stock-daily-tab" class="active" type="button"
+                role="tab" aria-selected="true">日K</button>
+        <button id="stock-minute-tab" type="button"
+                role="tab" aria-selected="false">分时</button>
+      </div>
+      <div id="stock-minute-nav" hidden>
+        <button id="stock-minute-prev" type="button"
+                aria-label="上一交易日" title="上一交易日">‹</button>
+        <label id="stock-minute-date-wrap">交易日
+          <select id="stock-minute-date"
+                  aria-label="选择分时交易日"></select>
+        </label>
+        <button id="stock-minute-next" type="button"
+                aria-label="下一交易日" title="下一交易日">›</button>
+      </div>
+      <span id="stock-market-status">读取中</span>
+    </div>
+    <div id="stock-limit-band" class="stock-limit-band" hidden></div>
+    <div id="stock-detail-chart" class="stock-market-chart"></div>
+    <div class="detail-strip">
+      <div><span>信号日</span><strong id="detail-signal-day">--</strong></div>
+      <div><span>09:37入场</span><strong id="detail-entry">--</strong></div>
+      <div>
+        <span>退出</span><strong id="detail-exit">--</strong>
+        <small id="detail-exit-reason">--</small>
+      </div>
+      <div><span>净收益</span><strong id="detail-return">--</strong></div>
+      <div><span>动态支撑</span><strong id="detail-support">--</strong></div>
+      <div><span>前一交易日</span><strong id="detail-prior-day">--</strong></div>
+    </div>
+  </dialog>
+
+</body>
+</html>
