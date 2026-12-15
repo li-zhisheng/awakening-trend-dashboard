@@ -204,7 +204,6 @@ function renderOperations(payload) {
   $('#operations-updated').textContent = dateTime(payload.generated_at);
   const period = payload.operating_period || {};
   const readiness = payload.preflight_readiness || {};
-  const capability = payload.preflight_capability_readiness || {};
   const readinessText = value => value === true ? '通过' : value === false ? '未通过' : '无记录';
   const sources = payload.market_sources || {};
   const overdue = (payload.checks || []).filter(row =>
@@ -214,8 +213,7 @@ function renderOperations(payload) {
     `应有完整行情截至 ${dayText(period.expected_market_day)}`,
     `worker最后记录 ${dateTime(payload.last_worker_update)}`,
     `盘前擒龙 ${readinessText(readiness.qinlong_v555)}；猎鹰 ${
-      readinessText(readiness.falcon_v2)}；擒龙内部板块能力 ${
-      readinessText(capability.qinlong_sector_supplement)}；历史覆盖 ${
+      readinessText(readiness.falcon_v2)}；历史覆盖 ${
       readinessText(payload.preflight_market_archive_ready)}；完整归档 ${
       readinessText(payload.preflight_archive_ready)}`,
     `日线库截至 ${dayText(sources.through_day)}，权威来源占比 ${
@@ -635,7 +633,6 @@ const EXIT_REASON_DETAILS = {
   trend_break: '09:35跌破动态MA5，且个股、市场同时为负',
   maximum_hold: '持仓达到8个交易日',
   unresolved_exit_total_loss: '无法完成退出，按全损记账',
-  sector_t1_close: '板块补充策略于次一交易日收盘退出',
   v555_causal_exit: '强势追涨冻结风险规则触发退出',
 };
 const exitReasonText = (reason, detailed = false) => {
@@ -2172,7 +2169,6 @@ const reviewReasonLabels = {
   weakness: '09:35弱势退出',
   trailing: '最大浮盈回撤退出',
   trend_break: '趋势破坏退出',
-  sector_next_session_close: '次一交易日14:57退出',
 };
 
 function reviewRows(day, strategyId) {
@@ -2780,7 +2776,6 @@ function renderLive(payload) {
     weakness: '09:35较昨收≤-1.5%',
     trailing: '较最高价回撤≥7%',
     trend_break: '跌破MA5且个股/市场同步走弱',
-    sector_next_session_close: '板块备选次一交易日收盘退出',
   };
   const sellStateText = {
     sellable_after_0935: '可卖',
