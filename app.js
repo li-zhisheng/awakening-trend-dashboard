@@ -1972,7 +1972,7 @@ function renderCoreResearch() {
       '无当前协议证据的日期不回填'),
   ].join('');
   $('#core-research-notice').textContent =
-    'falcon_v8_hot_rank_preopen_final：热榜候选在09:25最终竞价落盘后、09:30前按竞价开盘价完成推荐；异动风险仅提醒。猎鹰核心沿用A/B档并使用剩余现金，总仓位不超过100%。';
+    'falcon_v9_hot_rank_tiered_t2_final：09:25最终竞价落盘后先执行T1；仅当T1零候选时开放T2，T3禁用。异动风险仅提醒，猎鹰核心使用剩余现金，总仓位不超过100%。';
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
     `${rows.length} / ${history.recommendations}`;
@@ -2055,7 +2055,7 @@ function renderBacktestAudit() {
       '10万元共享现金账户'),
   ].join('');
   $('#backtest-audit-notice').textContent = [
-    `以下${audit.selection_signals}个选股信号全部通过猎鹰v7当日准入门槛，其中${audit.trade_days}笔在共享现金账户成交，${audit.skipped_selections}笔因现金或成交条件跳过。成交包含${audit.supplement_trades}笔热榜开盘主导和${audit.formal_trades}笔核心补充。`,
+    `以下${audit.selection_signals}个选股信号全部通过猎鹰v9当日准入门槛，其中${audit.trade_days}笔在共享现金账户成交，${audit.skipped_selections}笔因现金或成交条件跳过。成交包含${audit.supplement_trades}笔热榜竞价主导和${audit.formal_trades}笔核心补充。`,
     `普通收益${signedPct(audit.account_return)}，压力收益${signedPct(audit.stress_return)}，最大回撤${pct(audit.maximum_drawdown)}。`,
     '这是历史事后回测，不是真实成交或严格样本外结果，前向结果将单独披露。',
     ...(audit.limitations || []),
@@ -2647,16 +2647,16 @@ async function start() {
       DATA.falcon_policy_history?.schema
       !== 'awakening-falcon-final-policy-history-v1'
       || DATA.falcon_policy_history?.protocol_revision
-      !== 'falcon_v8_hot_rank_preopen_final'
+      !== 'falcon_v9_hot_rank_tiered_t2_final'
     ) {
       throw new Error('猎鹰最终协议历史数据不可用');
     }
     if (
       DATA.falcon_backtest_audit?.schema
-      !== 'awakening-falcon-v8-preopen-backtest-audit-v1'
-      || DATA.falcon_backtest_audit?.trade_days !== 245
+      !== 'awakening-falcon-v9-tiered-t2-backtest-audit-v1'
+      || DATA.falcon_backtest_audit?.trade_days !== 272
     ) {
-      throw new Error('猎鹰v8历史回测审计数据不可用');
+      throw new Error('猎鹰v9历史回测审计数据不可用');
     }
     if (
       DATA.ths_hot_rank_history?.schema
