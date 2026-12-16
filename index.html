@@ -303,8 +303,8 @@
       <section class="panel backtest-audit-panel">
         <div class="panel-head">
           <div>
-            <h2>猎鹰 v8 300日历史选股</h2>
-            <p>共享现金账本、入选理由、买卖代理与结果</p>
+            <h2>猎鹰 v9 300日历史选股</h2>
+            <p>板块确认、热榜确认、候选独立收益与共享现金账户</p>
           </div>
           <span id="backtest-audit-status" class="status warning">历史近似</span>
         </div>
@@ -313,18 +313,16 @@
         <p id="backtest-audit-notice"
            class="core-research-notice audit-warning"></p>
         <div class="toolbar backtest-audit-toolbar">
-          <label>结果<select id="backtest-audit-result">
+          <label>候选结果<select id="backtest-audit-result">
             <option value="all">全部</option>
-            <option value="profit">盈利</option>
-            <option value="loss">亏损</option>
-            <option value="not_executed">未成交</option>
+            <option value="profit">候选盈利</option>
+            <option value="loss">候选亏损</option>
+            <option value="excluded_account">未纳入账户</option>
           </select></label>
           <label>入选方式<select id="backtest-audit-mode">
             <option value="all">全部</option>
-            <option value="qualified_direct">直接成交</option>
-            <option value="high_entry_wait_confirmed">等待确认</option>
-            <option value="hot_rank_open_0930">热榜开盘</option>
-            <option value="hot_rank_preopen_auction">热榜竞价</option>
+            <option value="sector_confirmation">板块确认</option>
+            <option value="hot_rank_confirmation">热榜确认</option>
           </select></label>
           <span id="backtest-audit-count" class="toolbar-count">--</span>
         </div>

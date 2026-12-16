@@ -2037,8 +2037,16 @@ function backtestAuditRows() {
   const mode = $('#backtest-audit-mode').value;
   return (audit.selection_rows || audit.rows).filter((row) => {
     if (year !== 'all' && String(row.day).slice(0, 4) !== year) return false;
-    if (result !== 'all' && row.outcome !== result) return false;
-    if (mode !== 'all' && row.entry_mode !== mode) return false;
+    if (
+      result === 'excluded_account'
+      && row.included_in_account_return !== false
+    ) return false;
+    if (
+      result !== 'all'
+      && result !== 'excluded_account'
+      && row.candidate_outcome !== result
+    ) return false;
+    if (mode !== 'all' && row.selection_method !== mode) return false;
     const haystack = [
       row.code, row.name, row.sector_code, row.sector_name,
       row.recommendation_reason,
@@ -2070,8 +2078,10 @@ function renderBacktestAudit() {
       `${pct(audit.win_rate)} / ${pct(audit.maximum_drawdown)}`,
       '10万元共享现金账户'),
   ].join('');
+  const candidateSummary = audit.candidate_return_summary || {};
   $('#backtest-audit-notice').textContent = [
-    `以下${audit.selection_signals}个选股信号全部通过猎鹰v9当日准入门槛，其中${audit.trade_days}笔在共享现金账户成交，${audit.skipped_selections}笔因现金或成交条件跳过。成交包含${audit.supplement_trades}笔热榜竞价主导和${audit.formal_trades}笔核心补充。`,
+    `以下${audit.selection_signals}个选股信号全部计算候选独立收益：统一按入选价买入、下一交易日10:00卖出，买卖各计0.1%费用。其中${audit.trade_days}笔纳入共享现金账户总收益，${audit.skipped_selections}笔只展示候选收益，不重复占用资金。`,
+    `候选独立胜率${pct(candidateSummary.win_rate)}，平均每笔${signedPct(candidateSummary.average_return)}。板块确认与热榜确认分别展示，账户收益仍按各自策略的实际退出规则核算。`,
     `普通收益${signedPct(audit.account_return)}，压力收益${signedPct(audit.stress_return)}，最大回撤${pct(audit.maximum_drawdown)}。`,
     '这是历史事后回测，不是真实成交或严格样本外结果，前向结果将单独披露。',
     ...(audit.limitations || []),
@@ -2079,31 +2089,23 @@ function renderBacktestAudit() {
   const rows = backtestAuditRows();
   $('#backtest-audit-count').textContent =
     `${rows.length} / ${audit.selection_signals}`;
-  const modeLabels = {
-    qualified_direct: '合格后直接成交',
-    high_entry_wait_confirmed: '高位等待确认',
-    auction_context_0937: '09:36确认后09:37买入',
-    hot_rank_open_0930: '热榜冻结后开盘买入',
-    hot_rank_preopen_auction: '热榜竞价开盘价买入',
-  };
   $('#backtest-audit-table').innerHTML = `
     <thead><tr>
-      <th>日期</th><th>股票 / 板块</th><th>信号 / 买入代理</th>
-      <th>入选依据</th><th>核心指标</th><th>卖出代理</th>
-      <th>逐笔结果</th><th>证据状态</th>
+      <th>日期</th><th>股票 / 板块</th><th>入选方式 / 买入价</th>
+      <th>入选依据</th><th>核心指标</th><th>独立观察卖出</th>
+      <th>候选独立收益</th><th>账户统计</th>
     </tr></thead>
     <tbody>${rows.map((row) => `<tr>
       <td>${dayText(row.day)}</td>
       <td><strong>${escapeHtml(row.name)}</strong>
         <small>${escapeHtml(row.code)} · ${
           escapeHtml(row.source_channel_name || row.sector_name || '--')}</small></td>
-      <td><strong>${dateTime(row.signal_at)}</strong>
-        <small>${dateTime(row.buy_at)} · ¥${
-          Number(row.buy_price).toFixed(2)}${
+      <td><strong>${escapeHtml(row.selection_method_name)}</strong>
+        <small>${dateTime(row.buy_at)} · ¥${Number(row.buy_price).toFixed(2)}${
             finiteNumber(row.entry_return)
               ? ` · 前收${signedPct(row.entry_return)}` : ''}</small></td>
       <td class="review-reason">
-        <strong>${escapeHtml(modeLabels[row.entry_mode] || row.entry_mode)}</strong>
+        <strong>${dateTime(row.signal_at)}</strong>
         <small>${escapeHtml(row.recommendation_reason)}</small></td>
       <td>${finiteNumber(row.core_score)
         ? `<strong>核心分 ${Number(row.core_score).toFixed(3)}</strong>
@@ -2114,21 +2116,21 @@ function renderBacktestAudit() {
           <small>竞价 ${finiteNumber(row.auction_amount_ratio_20d)
             ? `${Number(row.auction_amount_ratio_20d).toFixed(2)}x` : '--'}
           · 仓位${pct(row.target_position)}</small>`}</td>
-      <td>${row.candidate_status === 'primary_trade'
-        ? `<strong>${dateTime(row.sell_at)}</strong>
-          <small>¥${Number(row.sell_price).toFixed(2)} · ${
-            escapeHtml(exitReasonText(row.exit_reason))}</small>`
-        : '<strong>未成交</strong><small>无卖出记录</small>'}</td>
-      <td class="${row.candidate_status === 'primary_trade'
-        ? tone(row.net_return) : ''}">${
-          row.candidate_status === 'primary_trade'
-            ? signedPct(row.net_return) : '--'}</td>
+      <td><strong>${dateTime(row.candidate_exit_at)}</strong>
+        <small>¥${Number(row.candidate_exit_price).toFixed(2)} · ${
+          row.candidate_exit_basis
+            === 'next_session_final_auction_open_fallback'
+            ? '次日竞价降级' : '次日10:00'}</small></td>
+      <td class="${tone(row.candidate_return)}"><strong>${
+        signedPct(row.candidate_return)}</strong>
+        <small>双边各0.1%</small></td>
       <td><span class="audit-badge ${
-        row.candidate_status === 'primary_trade' ? 'warning' : ''
-      }">${row.candidate_status === 'primary_trade'
-        ? '历史模拟成交' : '合格但未成交'}</span>
-        <small class="audit-note">${row.candidate_status === 'primary_trade'
-          ? '事后历史回测' : '现金或成交条件跳过'}</small></td>
+        row.included_in_account_return ? 'warning' : ''
+      }">${row.included_in_account_return
+        ? '纳入账户总收益' : '仅候选收益'}</span>
+        <small class="audit-note">${row.included_in_account_return
+          ? `策略退出 ${signedPct(row.net_return)}`
+          : '现金或执行条件未占用账户'}</small></td>
     </tr>`).join('')}</tbody>`;
 }
 
