@@ -1977,13 +1977,13 @@ function renderCoreResearch() {
     kpi('产生推荐日期', String(history.recommendation_days),
       '只计最终协议签名结论'),
     kpi('最终推荐股票', String(history.recommendations),
-      '无当前协议证据的日期不回填'),
+      `${history.observed_candidates || 0}只候选被入场门禁阻断`),
   ].join('');
   $('#core-research-notice').textContent =
     'falcon_v9_hot_rank_tiered_t2_final：09:25最终竞价落盘后先执行T1；仅当T1零候选时开放T2，T3禁用。异动风险仅提醒，猎鹰核心使用剩余现金，总仓位不超过100%。';
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
-    `${rows.length} / ${history.recommendations}`;
+    `${rows.length}条证据 · ${history.recommendations}只最终推荐`;
   const emptyDays = (history.daily || []).filter(
     row => Number(row.recommendation_count || 0) === 0,
   );
@@ -2011,7 +2011,12 @@ function renderCoreResearch() {
           : ''}</small></td>
       <td class="review-reason">${
         escapeHtml(row.recommendation_reason || '--')}</td>
-      <td><span class="audit-badge ready">最终协议复核</span></td>
+      <td><span class="audit-badge ${
+        row.selection_status === 'blocked_before_entry' ? 'warning' : 'ready'
+      }">${row.selection_status === 'blocked_before_entry'
+        ? '候选未入场' : '最终协议复核'}</span>
+        ${row.selection_status === 'blocked_before_entry'
+          ? '<small class="audit-note">不计收益</small>' : ''}</td>
     </tr>`).join('')}${emptyDays.map((row) => {
       const conclusion = falconDailyConclusion(row);
       return `<tr class="strategy-status-row">
