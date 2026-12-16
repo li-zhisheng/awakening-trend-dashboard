@@ -1946,6 +1946,14 @@ function falconDailyConclusion(row) {
       ['复核数据不可用', '当日已执行最终版复核，但缺少可形成严格结论的数据'],
     no_accepted_236_sector_activation_or_executable_entry:
       ['无合格推荐', '没有通过236%入口激活及可执行买点门控的股票'],
+    production_runtime_no_opportunity:
+      ['主动空仓', '生产运行已完成，当日没有满足最终门控的机会'],
+    production_runtime_risk_off_waiting:
+      ['风险关闭', '生产运行已完成，市场风险门禁要求保持现金'],
+    production_runtime_data_unavailable:
+      ['数据降级空仓', '生产运行已完成，关键输入不可用且禁止产生候选'],
+    production_runtime_degraded_no_trade:
+      ['安全降级空仓', '外部依赖重试耗尽，系统已签名闭环并禁止交易'],
   };
   return conclusions[row.replay_conclusion]
     || ['无合格推荐', row.replay_conclusion || '当日未产生最终协议推荐'];
@@ -1976,13 +1984,16 @@ function renderCoreResearch() {
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
     `${rows.length} / ${history.recommendations}`;
+  const emptyDays = (history.daily || []).filter(
+    row => Number(row.recommendation_count || 0) === 0,
+  );
   $('#core-research-table').innerHTML = `
     <thead><tr>
       <th>日期</th><th>股票</th><th>板块</th><th>信号时间</th>
       <th>参考买价</th><th>通道 / 等级</th><th>热榜 / 竞价</th><th>推荐理由</th>
       <th>协议状态</th>
     </tr></thead>
-    <tbody>${rows.length ? rows.map((row) => `<tr>
+    <tbody>${rows.map((row) => `<tr>
       <td>${dayText(row.day)}</td>
       <td><strong>${escapeHtml(row.name)}</strong>
         <small>${escapeHtml(row.code)}</small></td>
@@ -2001,7 +2012,7 @@ function renderCoreResearch() {
       <td class="review-reason">${
         escapeHtml(row.recommendation_reason || '--')}</td>
       <td><span class="audit-badge ready">最终协议复核</span></td>
-    </tr>`).join('') : (history.daily || []).map((row) => {
+    </tr>`).join('')}${emptyDays.map((row) => {
       const conclusion = falconDailyConclusion(row);
       return `<tr class="strategy-status-row">
         <td>${dayText(row.day)}</td>
@@ -2049,7 +2060,7 @@ function renderBacktestAudit() {
       tone(audit.stress_return)),
     kpi('核心 / 热榜补充',
       `${audit.formal_trades} / ${audit.supplement_trades}`,
-      `最后入选日 ${dayText(audit.through_day)}`),
+      `历史回测最后入选日 ${dayText(audit.through_day)}`),
     kpi('胜率 / 最大回撤',
       `${pct(audit.win_rate)} / ${pct(audit.maximum_drawdown)}`,
       '10万元共享现金账户'),
