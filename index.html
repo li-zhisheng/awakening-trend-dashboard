@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261213-falcon-v7-history290">
+  <link rel="stylesheet" href="styles.css?v=20261215-falcon-v8-preopen">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261213-falcon-v7-history290" defer></script>
+  <script src="app.js?v=20261215-falcon-v8-preopen" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -291,7 +291,7 @@
       <section class="panel">
         <div class="panel-head">
           <div>
-            <h2>猎鹰 v7 最终协议每日复核</h2>
+            <h2>猎鹰 v8 最终协议每日复核</h2>
             <p>截至12月11日，推荐与空仓结论均保留</p>
           </div>
           <span id="core-research-protocol" class="status ready">--</span>
@@ -303,7 +303,7 @@
       <section class="panel backtest-audit-panel">
         <div class="panel-head">
           <div>
-            <h2>猎鹰 v7 300日历史选股</h2>
+            <h2>猎鹰 v8 300日历史选股</h2>
             <p>共享现金账本、入选理由、买卖代理与结果</p>
           </div>
           <span id="backtest-audit-status" class="status warning">历史近似</span>
@@ -324,6 +324,7 @@
             <option value="qualified_direct">直接成交</option>
             <option value="high_entry_wait_confirmed">等待确认</option>
             <option value="hot_rank_open_0930">热榜开盘</option>
+            <option value="hot_rank_preopen_auction">热榜竞价</option>
           </select></label>
           <span id="backtest-audit-count" class="toolbar-count">--</span>
         </div>

@@ -1972,7 +1972,7 @@ function renderCoreResearch() {
       '无当前协议证据的日期不回填'),
   ].join('');
   $('#core-research-notice').textContent =
-    'falcon_v7_hot_rank_merged_final：热榜候选在09:25最终竞价后冻结，开盘可成交时优先使用现金；猎鹰核心沿用A/B档并使用剩余现金。总仓位不超过100%，禁止杠杆。';
+    'falcon_v8_hot_rank_preopen_final：热榜候选在09:25最终竞价落盘后、09:30前按竞价开盘价完成推荐；异动风险仅提醒。猎鹰核心沿用A/B档并使用剩余现金，总仓位不超过100%。';
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
     `${rows.length} / ${history.recommendations}`;
@@ -2068,6 +2068,7 @@ function renderBacktestAudit() {
     high_entry_wait_confirmed: '高位等待确认',
     auction_context_0937: '09:36确认后09:37买入',
     hot_rank_open_0930: '热榜冻结后开盘买入',
+    hot_rank_preopen_auction: '热榜竞价开盘价买入',
   };
   $('#backtest-audit-table').innerHTML = `
     <thead><tr>
@@ -2646,16 +2647,16 @@ async function start() {
       DATA.falcon_policy_history?.schema
       !== 'awakening-falcon-final-policy-history-v1'
       || DATA.falcon_policy_history?.protocol_revision
-      !== 'falcon_v7_hot_rank_merged_final'
+      !== 'falcon_v8_hot_rank_preopen_final'
     ) {
       throw new Error('猎鹰最终协议历史数据不可用');
     }
     if (
       DATA.falcon_backtest_audit?.schema
-      !== 'awakening-falcon-v7-merged-backtest-audit-v1'
-      || DATA.falcon_backtest_audit?.trade_days !== 232
+      !== 'awakening-falcon-v8-preopen-backtest-audit-v1'
+      || DATA.falcon_backtest_audit?.trade_days !== 245
     ) {
-      throw new Error('猎鹰v7历史回测审计数据不可用');
+      throw new Error('猎鹰v8历史回测审计数据不可用');
     }
     if (
       DATA.ths_hot_rank_history?.schema
