@@ -2670,7 +2670,9 @@ async function start() {
     if (
       DATA.falcon_backtest_audit?.schema
       !== 'awakening-falcon-v9-tiered-t2-backtest-audit-v1'
-      || DATA.falcon_backtest_audit?.trade_days !== 272
+      || DATA.falcon_backtest_audit?.evaluated_days !== 300
+      || DATA.falcon_backtest_audit?.trade_days
+        !== DATA.falcon_backtest_audit?.rows?.length
     ) {
       throw new Error('猎鹰v9历史回测审计数据不可用');
     }
