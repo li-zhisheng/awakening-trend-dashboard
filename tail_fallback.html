@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>尾盘兜底 · 14:30 形态候选</title>
+<style>
+  :root {
+    --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3;
+    --muted:#8b949e; --green:#3fb950; --red:#f85149; --yellow:#d29922;
+    --blue:#58a6ff;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",
+    "Microsoft YaHei",sans-serif; }
+  .wrap { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
+  header { display:flex; align-items:baseline; justify-content:space-between;
+    gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  h1 { font-size:20px; margin:0; }
+  .muted { color:var(--muted); }
+  a { color:var(--blue); text-decoration:none; }
+  .banner { background:var(--panel); border:1px solid var(--line);
+    border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+  .banner.warn { border-color:#9e6a03; background:#2d2107; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .chip { border:1px solid var(--line); border-radius:999px;
+    padding:3px 10px; font-size:12px; color:var(--muted); }
+  .chip b { color:var(--text); }
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+  button { background:#21262d; color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:7px 12px; font-size:13px; cursor:pointer; }
+  button:hover { border-color:var(--blue); }
+  button.primary { background:#1f6feb; border-color:#1f6feb; }
+  .table-wrap { overflow:auto; border:1px solid var(--line);
+    border-radius:10px; background:var(--panel); }
+  table { border-collapse:collapse; width:100%; min-width:980px; }
+  th, td { padding:9px 10px; border-bottom:1px solid var(--line);
+    white-space:nowrap; text-align:right; }
+  th { position:sticky; top:0; background:#1c2128; color:var(--muted);
+    font-weight:600; z-index:1; }
+  th:first-child, td:first-child { text-align:center; width:36px; }
+  th:nth-child(2), td:nth-child(2),
+  th:nth-child(3), td:nth-child(3) { text-align:left; }
+  tr:last-child td { border-bottom:0; }
+  tr:hover td { background:#1b2027; }
+  .pos { color:var(--green); }
+  .neg { color:var(--red); }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px;
+    font-size:12px; border:1px solid var(--line); }
+  .tag.full { color:#04170a; background:var(--green); border-color:var(--green);
+    font-weight:700; }
+  .tag.space { color:#1a1200; background:var(--yellow); border-color:var(--yellow); }
+  .tag.flowout { color:#fff; background:#8b2c2c; border-color:#8b2c2c; }
+  .tag.wait { color:#04121f; background:var(--blue); border-color:var(--blue); }
+  .empty { padding:40px 16px; text-align:center; color:var(--muted); }
+  .foot { margin-top:14px; color:var(--muted); font-size:12px; line-height:1.7; }
+  .toast { position:fixed; right:18px; bottom:18px; background:#1f6feb;
+    color:#fff; padding:9px 14px; border-radius:8px; opacity:0;
+    transition:opacity .2s; pointer-events:none; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>尾盘兜底 · 14:30 形态候选</h1>
+    <div class="muted"><a href="index.html">← 返回主看板</a></div>
+  </header>
+
+  <div id="banner" class="banner">
+    <div id="status-line" class="muted">正在读取…</div>
+    <div id="chips" class="chips"></div>
+  </div>
+
+  <div class="toolbar">
+    <button id="btn-all" type="button">全选</button>
+    <button id="btn-none" type="button">清空</button>
+    <button id="btn-copy" class="primary" type="button">复制选中代码</button>
+    <button id="btn-download" type="button">下载代码清单</button>
+  </div>
+
+  <div class="table-wrap">
+    <table id="table" hidden>
+      <thead>
+        <tr>
+          <th><input id="check-all" type="checkbox" title="全选"></th>
+          <th>代码</th><th>名称</th><th>14:30涨幅</th><th>回撤</th>
+          <th>放量</th><th>缩量</th><th>主力净流入</th><th>前高空间</th>
+          <th>形态</th><th>评分</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty">正在读取…</div>
+  </div>
+
+  <div class="foot">
+    <div>筛选口径：今日盘中 SPREAD 首次上穿 0、MA5/MA10 未破坏、站上 VWAP、
+      涨幅 -3%~3%、主板非 ST。</div>
+    <div>资金为 iFinD 09:30–14:30 主力净额，取不到时标记“待核资金”，
+      不影响名单展示。</div>
+    <div>机械回测未通过收益门槛；本页只用于人工复核，不构成买入建议，
+      真实订单关闭。</div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const state = { data: null, selected: new Set() };
+
+function esc(value) {
+  return String(value == null ? '' : value)
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+function pct(value) {
+  if (typeof value !== 'number') return '—';
+  return (value * 100 >= 0 ? '+' : '') + (value * 100).toFixed(2) + '%';
+}
+function money(value) {
+  if (typeof value !== 'number') return '待核';
+  const abs = Math.abs(value);
+  if (abs >= 1e8) return (value / 1e8).toFixed(2) + '亿';
+  return Math.round(value / 1e4) + '万';
+}
+function chip(label, value) {
+  return `<span class="chip">${label} <b>${esc(value)}</b></span>`;
+}
+function tagClass(label) {
+  if (label === '完全符合') return 'tag full';
+  if (label === '空间型') return 'tag space';
+  if (label === '资金流出') return 'tag flowout';
+  if (label === '待核资金') return 'tag wait';
+  return 'tag';
+}
+function toast(text) {
+  const node = document.getElementById('toast');
+  node.textContent = text;
+  node.classList.add('show');
+  setTimeout(() => node.classList.remove('show'), 1600);
+}
+
+function render() {
+  const data = state.data;
+  if (!data) return;
+  const gate = data.gate || {};
+  const banner = document.getElementById('banner');
+  const status = document.getElementById('status-line');
+  const chips = document.getElementById('chips');
+  const table = document.getElementById('table');
+  const empty = document.getElementById('empty');
+  const rows = data.candidates || [];
+
+  if (data.flow_status && data.flow_status !== 'ready') {
+    banner.classList.add('warn');
+  }
+  if (!gate.allowed) {
+    status.textContent = `今日不启用：${gate.reason || 'upstream_pick'}`;
+    chips.innerHTML = '';
+    table.hidden = true;
+    empty.hidden = false;
+    empty.textContent = '热榜或 14:30 前板块策略已有选股，尾盘兜底不启用。';
+    return;
+  }
+  const flowText = data.flow_status === 'ready' ? '已更新' : '未取到，请人工核对';
+  status.textContent = `${data.trade_date} · 14:30 形态名单 · 生成于 ${data.generated_at || ''}`;
+  chips.innerHTML = [
+    chip('形态合格', data.qualified_count ?? rows.length),
+    chip('主力净流入', data.inflow_count ?? 0),
+    chip('资金数据', flowText),
+  ].join('');
+  if (!rows.length) {
+    table.hidden = true;
+    empty.hidden = false;
+    empty.textContent = '今日没有符合形态的候选。';
+    return;
+  }
+  empty.hidden = true;
+  table.hidden = false;
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = rows.map((row, index) => {
+    const checked = state.selected.has(row.code) ? 'checked' : '';
+    const flowClass = typeof row.main_net_cny === 'number'
+      ? (row.main_net_cny >= 0 ? 'pos' : 'neg') : '';
+    return `<tr>
+      <td><input type="checkbox" data-code="${esc(row.code)}" ${checked}></td>
+      <td>${esc(row.code)}</td>
+      <td>${esc(row.name)}</td>
+      <td class="${row.gain >= 0 ? 'pos' : 'neg'}">${pct(row.gain)}</td>
+      <td>${(row.drawdown * 100).toFixed(2)}%</td>
+      <td>${row.surge_ratio.toFixed(1)}x</td>
+      <td>${row.shrink_ratio.toFixed(2)}</td>
+      <td class="${flowClass}">${money(row.main_net_cny)}</td>
+      <td>${(row.prior_high_drawdown * 100).toFixed(1)}%</td>
+      <td><span class="${tagClass(row.label)}">${esc(row.label || '—')}</span></td>
+      <td>${row.score.toFixed(0)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function selectedCodes() {
+  const rows = (state.data?.candidates || []);
+  if (!state.selected.size) return rows.map(row => row.code);
+  return rows.filter(row => state.selected.has(row.code)).map(row => row.code);
+}
+
+async function copyCodes() {
+  const codes = selectedCodes();
+  if (!codes.length) return toast('没有可复制的代码');
+  const text = codes.join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`已复制 ${codes.length} 个代码`);
+  } catch (error) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+    toast(`已复制 ${codes.length} 个代码`);
+  }
+}
+
+function downloadCodes() {
+  const codes = selectedCodes();
+  if (!codes.length) return toast('没有可下载的代码');
+  const blob = new Blob([codes.join('\n') + '\n'], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `tail_fallback_${state.data.trade_date}_codes.txt`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+document.addEventListener('change', event => {
+  const box = event.target;
+  if (box.id === 'check-all') {
+    state.selected = box.checked
+      ? new Set((state.data?.candidates || []).map(row => row.code))
+      : new Set();
+    render();
+    return;
+  }
+  if (box.dataset.code) {
+    if (box.checked) state.selected.add(box.dataset.code);
+    else state.selected.delete(box.dataset.code);
+  }
+});
+document.getElementById('btn-all').addEventListener('click', () => {
+  state.selected = new Set((state.data?.candidates || []).map(row => row.code));
+  render();
+});
+document.getElementById('btn-none').addEventListener('click', () => {
+  state.selected = new Set();
+  render();
+});
+document.getElementById('btn-copy').addEventListener('click', copyCodes);
+document.getElementById('btn-download').addEventListener('click', downloadCodes);
+
+fetch(`tail_fallback.json?t=${Date.now()}`, { cache: 'no-store' })
+  .then(response => {
+    if (!response.ok) throw new Error('no data');
+    return response.json();
+  })
+  .then(data => { state.data = data; render(); })
+  .catch(() => {
+    document.getElementById('status-line').textContent = '尚未生成今日名单';
+    const empty = document.getElementById('empty');
+    empty.textContent = '今日名单还没生成；14:31 后再刷新。';
+  });
+</script>
+</body>
+</html>
