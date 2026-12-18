@@ -155,16 +155,9 @@ function render() {
   if (data.flow_status && data.flow_status !== 'ready') {
     banner.classList.add('warn');
   }
-  if (!gate.allowed) {
-    status.textContent = `今日不启用：${gate.reason || 'upstream_pick'}`;
-    chips.innerHTML = '';
-    table.hidden = true;
-    empty.hidden = false;
-    empty.textContent = '热榜或 14:30 前板块策略已有选股，尾盘兜底不启用。';
-    return;
-  }
   const flowText = data.flow_status === 'ready' ? '已更新' : '未取到，请人工核对';
-  status.textContent = `${data.trade_date} · 14:30 形态名单 · 生成于 ${data.generated_at || ''}`;
+  const context = gate.allowed === false ? ' · 主策略已有选股或待确认，形态名单仍可复核' : '';
+  status.textContent = `${data.trade_date} · 14:30 形态名单 · 生成于 ${data.generated_at || ''}${context}`;
   chips.innerHTML = [
     chip('形态合格', data.qualified_count ?? rows.length),
     chip('主力净流入', data.inflow_count ?? 0),

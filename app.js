@@ -2665,7 +2665,7 @@ async function start() {
       DATA.falcon_policy_history?.schema
       !== 'awakening-falcon-final-policy-history-v1'
       || DATA.falcon_policy_history?.protocol_revision
-      !== 'falcon_v9_hot_rank_tiered_t2_final'
+      !== 'falcon_v9_live_hot_pair_final'
     ) {
       throw new Error('猎鹰最终协议历史数据不可用');
     }
