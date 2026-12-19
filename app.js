@@ -1453,7 +1453,7 @@ async function loadMinuteForDay(day, state = MARKET_STATE) {
     const source = values.find(item =>
       compactDay(item.date) === compact);
     if (!source) throw localError;
-    const bars = state.daily.bars || [];
+    const bars = state.daily?.bars || [];
     const index = bars.findIndex(item => compactDay(item[0]) === compact);
     const previousClose = index > 0
       ? Number(bars[index - 1][4])
@@ -1465,7 +1465,7 @@ async function loadMinuteForDay(day, state = MARKET_STATE) {
       day: compact,
       previous_close: previousClose,
       points: source.points || [],
-      signal_marks: (state.daily.signal_marks || []).filter(
+      signal_marks: (state.daily?.signal_marks || []).filter(
         mark => compactDay(mark[0]) === compact),
     };
   }
@@ -1811,8 +1811,7 @@ async function openCandidateMarket(row, initialView = 'daily') {
   setMarketView(initialView);
   const state = MARKET_STATE;
   try {
-    const [daily, minute] = await Promise.all([
-      loadMarketAsset(
+    const daily = await loadMarketAsset(
         `candidate-market/daily/${row.code.slice(0, 2)}/${row.code}.json`,
       ).catch(async () => {
         const pack = await loadCandidatePack(
@@ -1821,13 +1820,22 @@ async function openCandidateMarket(row, initialView = 'daily') {
         const record = pack.records?.[row.code];
         if (!record) throw new Error(`日K数据缺少 ${row.code}`);
         return record;
-      }),
-      loadMinuteForDay(day, state),
-    ]);
+      });
     if (MARKET_STATE !== state) return;
     state.daily = daily;
-    state.minute = minute;
-    setMarketView(state.view);
+    setMarketView('daily');
+    try {
+      const minute = await loadMinuteForDay(day, state);
+      if (MARKET_STATE !== state) return;
+      state.minute = minute;
+      setMarketView(initialView);
+    } catch (error) {
+      if (MARKET_STATE === state) {
+        setMarketView('daily');
+        $('#stock-market-status').textContent =
+          `${dayText(day)} 分时暂不可用，日K可正常查看：${error.message}`;
+      }
+    }
   } catch (error) {
     if (MARKET_STATE === state) {
       $('#stock-market-status').textContent = `行情读取失败：${error.message}`;
@@ -1980,7 +1988,7 @@ function renderCoreResearch() {
       `${history.observed_candidates || 0}只候选被入场门禁阻断`),
   ].join('');
   $('#core-research-notice').textContent =
-    'falcon_v9_hot_rank_tiered_t2_final：09:25最终竞价落盘后先执行T1；仅当T1零候选时开放T2，T3禁用。异动风险仅提醒，猎鹰核心使用剩余现金，总仓位不超过100%。';
+    'falcon_v10_hot_market_regime_final：先检验前日沪深A股量能及双指数趋势；放行后09:25执行T1，仅当T1零候选时开放T2。停买不影响已有持仓退出，猎鹰核心使用剩余现金，总仓位不超过100%。';
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
     `${rows.length}条证据 · ${history.recommendations}只最终推荐`;
@@ -2555,7 +2563,7 @@ function initHotRank() {
 function setActiveView(button) {
   const viewName = button.dataset.view;
   document.body.dataset.view = viewName;
-  document.querySelectorAll('[data-view]').forEach((item) =>
+  document.querySelectorAll('.view-tabs [data-view]').forEach((item) =>
     item.classList.toggle('active', item === button));
   document.querySelectorAll('.view').forEach((view) =>
     view.classList.toggle('active', view.id === `view-${viewName}`));
@@ -2568,7 +2576,7 @@ function setActiveView(button) {
 }
 
 function bind() {
-  document.querySelectorAll('[data-view]').forEach((button) => {
+  document.querySelectorAll('.view-tabs [data-view]').forEach((button) => {
     button.addEventListener('click', () => setActiveView(button));
   });
   ['#candidate-year', '#candidate-status', '#candidate-result'].forEach((selector) =>
@@ -2665,7 +2673,7 @@ async function start() {
       DATA.falcon_policy_history?.schema
       !== 'awakening-falcon-final-policy-history-v1'
       || DATA.falcon_policy_history?.protocol_revision
-      !== 'falcon_v9_live_hot_pair_final'
+      !== 'falcon_v10_hot_market_regime_final'
     ) {
       throw new Error('猎鹰最终协议历史数据不可用');
     }

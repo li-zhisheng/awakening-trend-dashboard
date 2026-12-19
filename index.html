@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261216-falcon-v9">
+  <link rel="stylesheet" href="styles.css?v=20261219-view-isolation">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261218-system-repair" defer></script>
+  <script src="app.js?v=20261219-view-isolation" defer></script>
 </head>
-<body>
+<body data-view="review">
   <header class="site-header">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">强</span>
@@ -178,8 +178,8 @@
         <section class="panel strategy-panel">
           <div class="panel-head">
             <div>
-              <h2>猎鹰 v9</h2>
-              <p>热榜确认与板块确认共享现金账户</p>
+              <h2>猎鹰 v10</h2>
+              <p>市场量能与趋势过滤后，热榜确认与板块确认共享现金账户</p>
             </div>
             <span id="review-falcon-status" class="status">--</span>
           </div>
@@ -292,7 +292,7 @@
       <section class="panel">
         <div class="panel-head">
           <div>
-            <h2>猎鹰 v9 最终协议每日复核</h2>
+            <h2>猎鹰 v10 最终协议每日复核</h2>
             <p>当前正式策略的推荐与空仓结论</p>
           </div>
           <span id="core-research-protocol" class="status ready">--</span>
@@ -304,8 +304,8 @@
       <section class="panel backtest-audit-panel">
         <div class="panel-head">
           <div>
-            <h2>猎鹰 v9 300日历史选股</h2>
-            <p>板块确认、热榜确认、候选独立收益与共享现金账户</p>
+            <h2>猎鹰 v9 300日历史选股（归档）</h2>
+            <p>旧版历史近似回测；不代表当前 v10 市场过滤后的表现</p>
           </div>
           <span id="backtest-audit-status" class="status warning">历史近似</span>
         </div>

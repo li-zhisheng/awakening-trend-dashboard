@@ -138,6 +138,7 @@ button.active { border-color: var(--cyan); color: #fff; background: #25666b; }
 main { max-width: 1440px; margin: 0 auto; padding: 22px 24px 48px; }
 .view { display: none; }
 .view.active { display: block; }
+body[data-view]:not([data-view="review"]) #live-banner { display: none; }
 
 .kpi-grid {
   display: grid;
