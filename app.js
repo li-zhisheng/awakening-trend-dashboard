@@ -2629,6 +2629,14 @@ function hotHistoryPeerCell(risk) {
     <small>热榜强势同伴观察，仅提示，不拦截买入，不改变逐股收益。</small></details>`;
 }
 
+function hotHistoryExplosionCell(risk) {
+  if (!risk || risk.status === 'unavailable') return '<span class="risk-neutral" title="连板或竞价证据不足，无法判断">两板待核验</span>';
+  if (!risk.warning) return '';
+  return `<details><summary class="risk-caution">⚠ 两板爆量高开</summary>
+    <small>前日精确${risk.streak}连板；竞价额/此前20次中位数 ${Number(risk.auction_ratio20).toFixed(2)}倍；高开${signedPct(risk.auction_gap)}。</small>
+    <small>精确两板、竞价≥5倍、高开3%—5%。历史跨年稳定性未通过，仅观察，不拦截买入、不调整仓位或退出。</small></details>`;
+}
+
 function renderHotHistory(blockedMode = false) {
   if (!HOT_HISTORY) return;
   blockedMode = blockedMode === true;
@@ -2658,6 +2666,8 @@ function renderHotHistory(blockedMode = false) {
         if (riskFilter === 'first_peak') return row.peak_risk?.status === 'first_challenge';
         if (riskFilter === 'peer') return row.peer_risk?.warning;
         if (riskFilter === 'peer_unknown') return row.peer_risk?.status === 'unavailable';
+        if (riskFilter === 'explosion') return row.explosion_risk?.warning;
+        if (riskFilter === 'explosion_unknown') return row.explosion_risk?.status === 'unavailable';
         return !risk || risk.status === 'unavailable';
       }).sort((a, b) => b.day.localeCompare(a.day) || a.selection_order - b.selection_order);
   h('count').textContent = `${rows.length}条 · ${days.length}个交易日`;
@@ -2677,6 +2687,7 @@ function renderHotHistory(blockedMode = false) {
     kpi('已结算收益', `${base.filter(row => row.status === 'simulated_closed').length}条`, '逐股收益，与账户现金和持仓无关'),
     kpi('严重异动告警', `${base.filter(row => row.gate.allow_new_buy && row.abnormal_risk?.serious_warning).length}条`, '符合新规则的记录，仅提示不剔除收益'),
     kpi('挑战旧峰提示', `${base.filter(row => row.gate.allow_new_buy && row.peak_risk?.warning).length}条`, '竞价接近旧峰±2%，仅提示不剔除收益'),
+    kpi('两板爆量高开', `${base.filter(row => row.gate.allow_new_buy && row.explosion_risk?.warning).length}条`, '竞价≥5倍且高开3%—5%，仅观察'),
   ]).join('');
   const selectedDay = date && days[0];
   h('day-note').textContent = date
@@ -2690,10 +2701,10 @@ function renderHotHistory(blockedMode = false) {
   h('table').innerHTML = `<colgroup>${['10%', '8%', '11%', '12%', '10%', '8%', '10%', '22%', '9%'].map(width => `<col style="width:${width}">`).join('')}</colgroup><thead><tr>
     <th>选股日期</th><th>股票</th><th title="严重异动监管提示与挑战旧峰形态提示分别展示">当天风险提示</th><th>规则 / 测算</th><th>高开 / 热榜</th>
     <th class="hot-history-auction-amount">竞价金额</th><th>市场门槛</th><th>独立模拟买卖</th><th>逐股净收益</th>
-    </tr></thead><tbody>${rows.length ? rows.map(row => `<tr class="${row.abnormal_risk?.serious_warning || row.peak_risk?.warning || row.peer_risk?.warning ? 'hot-history-risk-warning' : ''}">
+    </tr></thead><tbody>${rows.length ? rows.map(row => `<tr class="${row.abnormal_risk?.serious_warning || row.peak_risk?.warning || row.peer_risk?.warning || row.explosion_risk?.warning ? 'hot-history-risk-warning' : ''}">
       <td>${escapeHtml(dayText(row.day))}<small>${escapeHtml(row.signal_time)}</small></td>
       <td><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.code)} · ${escapeHtml(row.tier)} #${row.selection_order}</small></td>
-      <td class="hot-history-risk-cell">${hotHistoryRiskCell(row.abnormal_risk)}${hotHistoryPeakCell(row.peak_risk)}${hotHistoryPeerCell(row.peer_risk)}</td>
+      <td class="hot-history-risk-cell">${hotHistoryRiskCell(row.abnormal_risk)}${hotHistoryPeakCell(row.peak_risk)}${hotHistoryPeerCell(row.peer_risk)}${hotHistoryExplosionCell(row.explosion_risk)}</td>
       <td><span class="audit-badge ${row.gate.allow_new_buy ? 'ready' : 'warning'}">${escapeHtml(blockedMode ? '市场规则拦截' : hotHistoryLabels[row.status] || row.status)}</span>
         <small>${blockedMode ? hotHistoryLabels[row.status] || '测算证据待核验' : row.gate.allow_new_buy ? '市场规则放行' : '禁止新买入'}</small></td>
       <td>${signedPct(row.gap)}<small>前日 #${row.hot_rank} / 前2日 #${row.previous_hot_rank}</small></td>
