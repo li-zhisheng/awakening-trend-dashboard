@@ -147,9 +147,13 @@ body[data-view]:not([data-view="review"]) #live-banner { display: none; }
 .hot-history-table-wrap td small { display: block; color: var(--muted); margin-top: 5px; }
 .hot-history-coverage { margin-top: 18px; }
 .hot-history-coverage summary, .hot-history-table-wrap summary { cursor: pointer; color: var(--cyan); }
-.hot-history-table-wrap #hot-history-table { min-width: 1420px; }
-.hot-history-table-wrap .hot-history-auction-amount { width: 110px; min-width: 110px; max-width: 110px; white-space: nowrap; }
-.hot-history-risk-cell { min-width: 205px; max-width: 310px; }
+.hot-history-table-wrap #hot-history-table { width: 100%; min-width: 0; table-layout: fixed; }
+.hot-history-table-wrap #hot-history-table th,
+.hot-history-table-wrap #hot-history-table td { padding: 10px 6px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.hot-history-table-wrap #hot-history-table .hot-history-auction-amount { width: auto; min-width: 0; max-width: none; }
+.hot-history-risk-cell { min-width: 0; max-width: none; }
+.hot-history-risk-cell summary { line-height: 1.6; }
+.hot-history-risk-cell .risk-caption { color: var(--text); }
 .hot-history-risk-cell .risk-alert { color: var(--red); font-weight: 700; }
 .hot-history-risk-cell .risk-caution { color: var(--amber); font-weight: 600; }
 .hot-history-risk-cell .risk-neutral { color: var(--muted); }

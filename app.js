@@ -2587,13 +2587,20 @@ function hotHistoryRiskCell(risk) {
     not_started: ['规则起算窗口不足', 'risk-neutral'],
   };
   const label = labels[risk?.status] || labels.unavailable;
-  if (!risk) return `<span class="${label[1]}">${label[0]}</span>`;
+  const compactLabels = {
+    notice_known: '⚠ 公告风险', notice_same_day: '⚠ 当日公告',
+    threshold_reached: '⚠ 门槛已达', threshold_reachable: '⚠ 临界风险',
+    legacy_warning: '⚠ 涨幅代理', legacy_clear: '旧规则代理',
+    no_threshold_warning: '未达门槛', unavailable: '证据不足', not_started: '起算不足',
+  };
+  const compactLabel = compactLabels[risk?.status] || '证据不足';
+  if (!risk) return `<span class="${label[1]}" title="${escapeHtml(label[0])}">${compactLabel}</span>`;
   const windows = (risk.windows || []).map(window => window.status !== 'available'
     ? `<small>${window.sessions}日：${window.status === 'not_started' ? '起算窗口不足' : '行情证据不足'}</small>`
     : `<small>${window.sessions}日偏离估算 ${signedPct(window.opening_deviation)} / 门槛 ${pct(window.threshold)}；触发价 ¥${Number(window.trigger_price).toFixed(2)}，距竞价 ${signedPct(window.room_from_open)}${window.reached ? ' · 已达门槛' : window.reachable ? ' · 涨停价可达' : ''}</small>`).join('');
   const notices = (risk.notice_evidence || []).map(row =>
     `<small>公告 ${escapeHtml(dayText(row.notice_date))}${row.timing === 'same_day_time_unverified' ? '（当日发布时间待核验，不能认定竞价前已知）' : '（早于选股日）'}；服务商提示区间 ${escapeHtml(dayText(row.valid_from))}—${escapeHtml(dayText(row.valid_through))}</small><small>${escapeHtml(row.reason || '')}</small>`).join('');
-  return `<details><summary class="${label[1]}">${escapeHtml(label[0])}</summary>${notices}${windows}
+  return `<details><summary class="${label[1]}" title="${escapeHtml(label[0])}">${escapeHtml(compactLabel)}</summary><small class="risk-caption">${escapeHtml(label[0])}</small>${notices}${windows}
     <small>${escapeHtml(risk.index_name)}按 ${escapeHtml(dayText(risk.reference_day))}收盘价不变估算；当日涨停价 ¥${Number(risk.exchange_limit_up).toFixed(2)}。</small>
     <small>${risk.legacy ? '早于2023-04-10，只作涨幅风险代理。' : '门槛估算不等于交易所正式认定。'}历史公告归档不完整，未命中不等于无风险。</small></details>`;
 }
@@ -2636,8 +2643,8 @@ function renderHotHistory() {
           ? `选股证据可复核，原策略入选 ${selectedDay.selected}只`
           : '选股证据不足，不能判定无候选'}`
     : '按选股日倒序排列。符合新规则的每只股票均独立计算收益；同股连续入选也分别测算。逐股收益不代表组合收益。所有时间均为北京时间。';
-  $('#hot-history-table').innerHTML = `<thead><tr>
-    <th>选股日期</th><th>股票</th><th>当天严重异动风险</th><th>新规则 / 测算结果</th><th>高开 / 热榜</th>
+  $('#hot-history-table').innerHTML = `<colgroup>${['10%', '8%', '11%', '12%', '10%', '8%', '10%', '22%', '9%'].map(width => `<col style="width:${width}">`).join('')}</colgroup><thead><tr>
+    <th>选股日期</th><th>股票</th><th title="选股当天严重异动风险">当天异动风险</th><th>规则 / 测算</th><th>高开 / 热榜</th>
     <th class="hot-history-auction-amount">竞价金额</th><th>市场门槛</th><th>独立模拟买卖</th><th>逐股净收益</th>
     </tr></thead><tbody>${rows.length ? rows.map(row => `<tr class="${row.abnormal_risk?.serious_warning ? 'hot-history-risk-warning' : ''}">
       <td>${escapeHtml(dayText(row.day))}<small>${escapeHtml(row.signal_time)}</small></td>
