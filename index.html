@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261219-hot-history">
+  <link rel="stylesheet" href="styles.css?v=20261219-independent-return">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261219-hot-history" defer></script>
+  <script src="app.js?v=20261219-independent-return" defer></script>
 </head>
 <body data-view="review">
   <header class="site-header">
@@ -281,7 +281,7 @@
         <div class="panel-head">
           <div>
             <h2>新热榜策略选股 · 2020年至今</h2>
-            <p>猎鹰 v10 量能与趋势规则 · 历史日榜代理重算</p>
+            <p>猎鹰 v10 量能与趋势规则 · 符合条件个股逐条独立计算收益</p>
           </div>
           <span id="hot-history-status" class="status">读取中</span>
         </div>
@@ -299,9 +299,8 @@
             <option value="all">全部原策略入选股</option>
             <option value="allowed" selected>新规则放行</option>
             <option value="market_blocked">市场过滤拦截</option>
-            <option value="simulated_closed">模拟已平仓</option>
-            <option value="simulated_open">模拟持仓</option>
-            <option value="execution_blocked">放行但未成交</option>
+            <option value="simulated_closed">收益已结算</option>
+            <option value="simulated_open">待退出结算</option>
           </select></label>
           <label>股票搜索<input id="hot-history-search" type="search" placeholder="代码或名称"></label>
           <button id="hot-history-reset" type="button">清除筛选</button>
