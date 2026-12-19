@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261219-view-isolation">
+  <link rel="stylesheet" href="styles.css?v=20261219-hot-history">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261219-view-isolation" defer></script>
+  <script src="app.js?v=20261219-hot-history" defer></script>
 </head>
 <body data-view="review">
   <header class="site-header">
@@ -277,6 +277,45 @@
     </section>
 
     <section id="view-core-research" class="view">
+      <section id="falcon-hot-history" class="panel hot-history-panel">
+        <div class="panel-head">
+          <div>
+            <h2>新热榜策略选股 · 2020年至今</h2>
+            <p>猎鹰 v10 量能与趋势规则 · 历史日榜代理重算</p>
+          </div>
+          <span id="hot-history-status" class="status">读取中</span>
+        </div>
+        <p id="hot-history-notice" class="core-research-notice">正在读取历史选股…</p>
+        <div class="toolbar">
+          <label>年份<select id="hot-history-year">
+            <option value="all">2020年至今</option>
+            <option value="2020">2020</option><option value="2021">2021</option>
+            <option value="2022">2022</option><option value="2023">2023</option>
+            <option value="2024">2024</option><option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+          </select></label>
+          <label>选股日期<input id="hot-history-date" type="date" min="2020-01-01"></label>
+          <label>结果<select id="hot-history-result">
+            <option value="all">全部原策略入选股</option>
+            <option value="allowed" selected>新规则放行</option>
+            <option value="market_blocked">市场过滤拦截</option>
+            <option value="simulated_closed">模拟已平仓</option>
+            <option value="simulated_open">模拟持仓</option>
+            <option value="execution_blocked">放行但未成交</option>
+          </select></label>
+          <label>股票搜索<input id="hot-history-search" type="search" placeholder="代码或名称"></label>
+          <button id="hot-history-reset" type="button">清除筛选</button>
+          <span id="hot-history-count" class="toolbar-count">--</span>
+        </div>
+        <div id="hot-history-kpis" class="kpi-grid candidate-kpi-grid"></div>
+        <p id="hot-history-day-note" class="core-research-notice"></p>
+        <div class="table-wrap hot-history-table-wrap"><table id="hot-history-table"></table></div>
+        <details class="hot-history-coverage">
+          <summary>查看逐日市场门槛与历史数据覆盖（含无候选日）</summary>
+          <p class="core-research-notice">缺榜或缺行情标记为证据不足；即使没有选股，也保留逐日记录。此处随年份、日期筛选。</p>
+          <div class="table-wrap hot-history-table-wrap"><table id="hot-history-coverage-table"></table></div>
+        </details>
+      </section>
       <div id="core-research-kpis"
            class="kpi-grid candidate-kpi-grid"></div>
       <div class="toolbar">

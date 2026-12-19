@@ -140,6 +140,14 @@ main { max-width: 1440px; margin: 0 auto; padding: 22px 24px 48px; }
 .view.active { display: block; }
 body[data-view]:not([data-view="review"]) #live-banner { display: none; }
 
+.hot-history-panel { margin-bottom: 22px; }
+.hot-history-table-wrap { max-height: 580px; overflow: auto; }
+.hot-history-table-wrap table { min-width: 1100px; }
+.hot-history-table-wrap th { position: sticky; top: 0; background: var(--panel-2); z-index: 1; }
+.hot-history-table-wrap td small { display: block; color: var(--muted); margin-top: 5px; }
+.hot-history-coverage { margin-top: 18px; }
+.hot-history-coverage summary, .hot-history-table-wrap summary { cursor: pointer; color: var(--cyan); }
+
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(150px, 1fr));
