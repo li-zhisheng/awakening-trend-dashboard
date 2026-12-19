@@ -2638,7 +2638,7 @@ function renderHotHistory() {
     : '按选股日倒序排列。符合新规则的每只股票均独立计算收益；同股连续入选也分别测算。逐股收益不代表组合收益。所有时间均为北京时间。';
   $('#hot-history-table').innerHTML = `<thead><tr>
     <th>选股日期</th><th>股票</th><th>当天严重异动风险</th><th>新规则 / 测算结果</th><th>高开 / 热榜</th>
-    <th>竞价质量</th><th>市场门槛</th><th>独立模拟买卖</th><th>逐股净收益</th>
+    <th class="hot-history-auction-amount">竞价金额</th><th>市场门槛</th><th>独立模拟买卖</th><th>逐股净收益</th>
     </tr></thead><tbody>${rows.length ? rows.map(row => `<tr class="${row.abnormal_risk?.serious_warning ? 'hot-history-risk-warning' : ''}">
       <td>${escapeHtml(dayText(row.day))}<small>${escapeHtml(row.signal_time)}</small></td>
       <td><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.code)} · ${escapeHtml(row.tier)} #${row.selection_order}</small></td>
@@ -2646,7 +2646,7 @@ function renderHotHistory() {
       <td><span class="audit-badge ${row.gate.allow_new_buy ? 'ready' : 'warning'}">${escapeHtml(hotHistoryLabels[row.status] || row.status)}</span>
         <small>${row.gate.allow_new_buy ? '市场规则放行' : '禁止新买入'}</small></td>
       <td>${signedPct(row.gap)}<small>前日 #${row.hot_rank} / 前2日 #${row.previous_hot_rank}</small></td>
-      <td>${compactCny(row.auction_amount)}<small>20次中位数 ${Number(row.amount_ratio).toFixed(2)}倍 · 金额分位 ${pct(row.percentile)}</small></td>
+      <td class="hot-history-auction-amount">${compactCny(row.auction_amount)}</td>
       <td><details><summary>${row.gate.allow_new_buy ? '放行' : '暂停'} · ${Number(row.gate.previous_amount_trillion).toFixed(3)}万亿</summary>
         <small>依据 ${escapeHtml(dayText(row.gate.measurement_day))}</small><small>${escapeHtml(hotHistoryGateText(row.gate))}</small></details></td>
       <td>${row.buy_time ? `${escapeHtml(dayText(row.day))} ${row.buy_time} · ¥${Number(row.buy_price).toFixed(2)}<small>逐信号独立测算</small>` : '未通过市场条件'}
