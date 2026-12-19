@@ -2619,6 +2619,16 @@ function hotHistoryPeakCell(risk) {
     <small>形态观察提示，不是严重异动监管认定；不拦截买入，不改变退出和逐股收益。</small></details>`;
 }
 
+function hotHistoryPeerCell(risk) {
+  if (!risk || risk.status === 'unavailable') return '<span class="risk-neutral" title="同伴竞价或历史行情不足，无法判断">同伴待核验</span>';
+  if (!risk.warning) return '';
+  const members = (risk.members || []).map(a => `<small>${escapeHtml(a.name || a.code)}（${escapeHtml(a.code)}）· 前日#${a.prior_rank} · 20日${signedPct(a.prior_return20)} · 竞价${signedPct(a.gap)}</small>`).join('');
+  return `<details><summary class="risk-caution">⚠ 同伴负反馈</summary>
+    <small>${risk.negative_count}/${risk.observed_count}只低开≥3%，占比${pct(risk.negative_share)}；同伴${risk.peer_count}只。</small>
+    ${members}<small>前日Top10中，20日涨幅≥15%的最强5只，排除本股；至少2只且竞价覆盖≥80%，低开比例&gt;50%提示。</small>
+    <small>热榜强势同伴观察，仅提示，不拦截买入，不改变逐股收益。</small></details>`;
+}
+
 function renderHotHistory(blockedMode = false) {
   if (!HOT_HISTORY) return;
   blockedMode = blockedMode === true;
@@ -2646,6 +2656,8 @@ function renderHotHistory(blockedMode = false) {
         if (riskFilter === 'legacy') return risk?.status === 'legacy_warning';
         if (riskFilter === 'peak') return row.peak_risk?.warning;
         if (riskFilter === 'first_peak') return row.peak_risk?.status === 'first_challenge';
+        if (riskFilter === 'peer') return row.peer_risk?.warning;
+        if (riskFilter === 'peer_unknown') return row.peer_risk?.status === 'unavailable';
         return !risk || risk.status === 'unavailable';
       }).sort((a, b) => b.day.localeCompare(a.day) || a.selection_order - b.selection_order);
   h('count').textContent = `${rows.length}条 · ${days.length}个交易日`;
@@ -2678,10 +2690,10 @@ function renderHotHistory(blockedMode = false) {
   h('table').innerHTML = `<colgroup>${['10%', '8%', '11%', '12%', '10%', '8%', '10%', '22%', '9%'].map(width => `<col style="width:${width}">`).join('')}</colgroup><thead><tr>
     <th>选股日期</th><th>股票</th><th title="严重异动监管提示与挑战旧峰形态提示分别展示">当天风险提示</th><th>规则 / 测算</th><th>高开 / 热榜</th>
     <th class="hot-history-auction-amount">竞价金额</th><th>市场门槛</th><th>独立模拟买卖</th><th>逐股净收益</th>
-    </tr></thead><tbody>${rows.length ? rows.map(row => `<tr class="${row.abnormal_risk?.serious_warning || row.peak_risk?.warning ? 'hot-history-risk-warning' : ''}">
+    </tr></thead><tbody>${rows.length ? rows.map(row => `<tr class="${row.abnormal_risk?.serious_warning || row.peak_risk?.warning || row.peer_risk?.warning ? 'hot-history-risk-warning' : ''}">
       <td>${escapeHtml(dayText(row.day))}<small>${escapeHtml(row.signal_time)}</small></td>
       <td><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.code)} · ${escapeHtml(row.tier)} #${row.selection_order}</small></td>
-      <td class="hot-history-risk-cell">${hotHistoryRiskCell(row.abnormal_risk)}${hotHistoryPeakCell(row.peak_risk)}</td>
+      <td class="hot-history-risk-cell">${hotHistoryRiskCell(row.abnormal_risk)}${hotHistoryPeakCell(row.peak_risk)}${hotHistoryPeerCell(row.peer_risk)}</td>
       <td><span class="audit-badge ${row.gate.allow_new_buy ? 'ready' : 'warning'}">${escapeHtml(blockedMode ? '市场规则拦截' : hotHistoryLabels[row.status] || row.status)}</span>
         <small>${blockedMode ? hotHistoryLabels[row.status] || '测算证据待核验' : row.gate.allow_new_buy ? '市场规则放行' : '禁止新买入'}</small></td>
       <td>${signedPct(row.gap)}<small>前日 #${row.hot_rank} / 前2日 #${row.previous_hot_rank}</small></td>
@@ -2718,7 +2730,7 @@ async function loadHotHistory() {
     $('#hot-history-status').textContent = `${dayText(payload.start_day)} — ${dayText(payload.end_day)}`;
     $('#hot-history-status').className = 'status ready';
     $('#hot-history-notice').textContent = `${payload.rule} ${payload.basis} ${payload.limitations}`;
-    $('#hot-history-risk-notice').textContent = `${payload.risk_basis} ${payload.peak_risk_basis || ''}`;
+    $('#hot-history-risk-notice').textContent = `${payload.risk_basis} ${payload.peak_risk_basis || ''} ${payload.peer_risk_basis || ''}`;
     renderHotHistory();
     $('#blocked-history-date').max = dayText(payload.end_day);
     $('#blocked-history-status').textContent = `${dayText(payload.start_day)} — ${dayText(payload.end_day)}`;
