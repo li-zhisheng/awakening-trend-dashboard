@@ -147,6 +147,13 @@ body[data-view]:not([data-view="review"]) #live-banner { display: none; }
 .hot-history-table-wrap td small { display: block; color: var(--muted); margin-top: 5px; }
 .hot-history-coverage { margin-top: 18px; }
 .hot-history-coverage summary, .hot-history-table-wrap summary { cursor: pointer; color: var(--cyan); }
+.hot-history-table-wrap #hot-history-table { min-width: 1420px; }
+.hot-history-risk-cell { min-width: 205px; max-width: 310px; }
+.hot-history-risk-cell .risk-alert { color: var(--red); font-weight: 700; }
+.hot-history-risk-cell .risk-caution { color: var(--amber); font-weight: 600; }
+.hot-history-risk-cell .risk-neutral { color: var(--muted); }
+.hot-history-risk-cell small { white-space: normal; line-height: 1.6; }
+.hot-history-risk-warning { background: rgba(239, 102, 102, 0.06); }
 
 .kpi-grid {
   display: grid;

@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>双策略选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261219-independent-return">
+  <link rel="stylesheet" href="styles.css?v=20261219-abnormal-risk">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261219-independent-return" defer></script>
+  <script src="app.js?v=20261219-abnormal-risk" defer></script>
 </head>
 <body data-view="review">
   <header class="site-header">
@@ -286,6 +286,7 @@
           <span id="hot-history-status" class="status">读取中</span>
         </div>
         <p id="hot-history-notice" class="core-research-notice">正在读取历史选股…</p>
+        <p id="hot-history-risk-notice" class="core-research-notice"></p>
         <div class="toolbar">
           <label>年份<select id="hot-history-year">
             <option value="all">2020年至今</option>
@@ -303,6 +304,14 @@
             <option value="simulated_open">待退出结算</option>
           </select></label>
           <label>股票搜索<input id="hot-history-search" type="search" placeholder="代码或名称"></label>
+          <label>异动风险<select id="hot-history-risk">
+            <option value="all">全部风险状态</option>
+            <option value="serious">仅看严重异动告警</option>
+            <option value="notice">已披露 / 当日公告</option>
+            <option value="threshold">门槛测算预警</option>
+            <option value="legacy">旧规则期涨幅预警</option>
+            <option value="unavailable">风险证据不足</option>
+          </select></label>
           <button id="hot-history-reset" type="button">清除筛选</button>
           <span id="hot-history-count" class="toolbar-count">--</span>
         </div>
