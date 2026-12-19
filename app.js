@@ -2605,6 +2605,20 @@ function hotHistoryRiskCell(risk) {
     <small>${risk.legacy ? '早于2023-04-10，只作涨幅风险代理。' : '门槛估算不等于交易所正式认定。'}历史公告归档不完整，未命中不等于无风险。</small></details>`;
 }
 
+function hotHistoryPeakCell(risk) {
+  if (!risk || risk.status === 'unavailable') return '<span class="risk-neutral" title="挑战旧峰形态证据不足">旧峰待核验</span>';
+  if (!risk.warning) return '';
+  const label = risk.status === 'first_challenge' ? '⚠ 首次挑战旧峰'
+    : risk.status === 'repeat_challenge' ? '⚠ 再次挑战旧峰' : '⚠ 挑战旧峰';
+  const price = value => finiteNumber(value) ? `¥${Number(value).toFixed(2)}` : '待核验';
+  return `<details><summary class="risk-caution">${escapeHtml(label)}</summary>
+    <small>旧峰 ${escapeHtml(dayText(risk.peak_day))} · ${price(risk.peak_price)}（折算到选股日价格口径）</small>
+    <small>回调低点 ${escapeHtml(dayText(risk.trough_day))}；收盘回撤 ${pct(risk.drawdown)}</small>
+    <small>竞价 ${price(risk.auction_price)}；距旧峰 ${signedPct(risk.distance)}；±2%范围 ${price(risk.lower_price)}—${price(risk.upper_price)}</small>
+    <small>前30个已完成交易日，上涨至少15%形成旧峰、随后收盘回撤至少5%并恢复。${risk.prior_recovered_peak === false ? '回调后此前未再试探旧峰±2%，本次为首次挑战。' : risk.prior_recovered_peak === true ? '回调后此前已试探旧峰±2%，本次为再次挑战。' : '首次或再次挑战证据待核验。'}</small>
+    <small>形态观察提示，不是严重异动监管认定；不拦截买入，不改变退出和逐股收益。</small></details>`;
+}
+
 function renderHotHistory(blockedMode = false) {
   if (!HOT_HISTORY) return;
   blockedMode = blockedMode === true;
@@ -2630,6 +2644,8 @@ function renderHotHistory(blockedMode = false) {
         if (riskFilter === 'notice') return risk?.notice_evidence?.length;
         if (riskFilter === 'threshold') return risk?.warnings?.some(w => ['threshold_reached', 'threshold_reachable'].includes(w));
         if (riskFilter === 'legacy') return risk?.status === 'legacy_warning';
+        if (riskFilter === 'peak') return row.peak_risk?.warning;
+        if (riskFilter === 'first_peak') return row.peak_risk?.status === 'first_challenge';
         return !risk || risk.status === 'unavailable';
       }).sort((a, b) => b.day.localeCompare(a.day) || a.selection_order - b.selection_order);
   h('count').textContent = `${rows.length}条 · ${days.length}个交易日`;
@@ -2648,6 +2664,7 @@ function renderHotHistory(blockedMode = false) {
     kpi('市场拦截', `${base.filter(row => row.status === 'market_blocked').length}条`, '当日禁止热榜新买入'),
     kpi('已结算收益', `${base.filter(row => row.status === 'simulated_closed').length}条`, '逐股收益，与账户现金和持仓无关'),
     kpi('严重异动告警', `${base.filter(row => row.gate.allow_new_buy && row.abnormal_risk?.serious_warning).length}条`, '符合新规则的记录，仅提示不剔除收益'),
+    kpi('挑战旧峰提示', `${base.filter(row => row.gate.allow_new_buy && row.peak_risk?.warning).length}条`, '竞价接近旧峰±2%，仅提示不剔除收益'),
   ]).join('');
   const selectedDay = date && days[0];
   h('day-note').textContent = date
@@ -2659,12 +2676,12 @@ function renderHotHistory(blockedMode = false) {
     : blockedMode ? '只展示市场量能与趋势规则拦截的原策略入选股。假设忽略市场过滤逐股买入，同股连续入选分别测算，不受现金或已有持仓限制；收益不是组合收益或实际成交。统计随年份、日期、股票搜索变化，收益与异动筛选仅筛选明细。所有时间均为北京时间。'
       : '按选股日倒序排列。符合新规则的每只股票均独立计算收益；同股连续入选也分别测算。逐股收益不代表组合收益。所有时间均为北京时间。';
   h('table').innerHTML = `<colgroup>${['10%', '8%', '11%', '12%', '10%', '8%', '10%', '22%', '9%'].map(width => `<col style="width:${width}">`).join('')}</colgroup><thead><tr>
-    <th>选股日期</th><th>股票</th><th title="选股当天严重异动风险">当天异动风险</th><th>规则 / 测算</th><th>高开 / 热榜</th>
+    <th>选股日期</th><th>股票</th><th title="严重异动监管提示与挑战旧峰形态提示分别展示">当天风险提示</th><th>规则 / 测算</th><th>高开 / 热榜</th>
     <th class="hot-history-auction-amount">竞价金额</th><th>市场门槛</th><th>独立模拟买卖</th><th>逐股净收益</th>
-    </tr></thead><tbody>${rows.length ? rows.map(row => `<tr class="${row.abnormal_risk?.serious_warning ? 'hot-history-risk-warning' : ''}">
+    </tr></thead><tbody>${rows.length ? rows.map(row => `<tr class="${row.abnormal_risk?.serious_warning || row.peak_risk?.warning ? 'hot-history-risk-warning' : ''}">
       <td>${escapeHtml(dayText(row.day))}<small>${escapeHtml(row.signal_time)}</small></td>
       <td><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.code)} · ${escapeHtml(row.tier)} #${row.selection_order}</small></td>
-      <td class="hot-history-risk-cell">${hotHistoryRiskCell(row.abnormal_risk)}</td>
+      <td class="hot-history-risk-cell">${hotHistoryRiskCell(row.abnormal_risk)}${hotHistoryPeakCell(row.peak_risk)}</td>
       <td><span class="audit-badge ${row.gate.allow_new_buy ? 'ready' : 'warning'}">${escapeHtml(blockedMode ? '市场规则拦截' : hotHistoryLabels[row.status] || row.status)}</span>
         <small>${blockedMode ? hotHistoryLabels[row.status] || '测算证据待核验' : row.gate.allow_new_buy ? '市场规则放行' : '禁止新买入'}</small></td>
       <td>${signedPct(row.gap)}<small>前日 #${row.hot_rank} / 前2日 #${row.previous_hot_rank}</small></td>
@@ -2701,7 +2718,7 @@ async function loadHotHistory() {
     $('#hot-history-status').textContent = `${dayText(payload.start_day)} — ${dayText(payload.end_day)}`;
     $('#hot-history-status').className = 'status ready';
     $('#hot-history-notice').textContent = `${payload.rule} ${payload.basis} ${payload.limitations}`;
-    $('#hot-history-risk-notice').textContent = payload.risk_basis;
+    $('#hot-history-risk-notice').textContent = `${payload.risk_basis} ${payload.peak_risk_basis || ''}`;
     renderHotHistory();
     $('#blocked-history-date').max = dayText(payload.end_day);
     $('#blocked-history-status').textContent = `${dayText(payload.start_day)} — ${dayText(payload.end_day)}`;

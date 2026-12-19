@@ -297,8 +297,9 @@
             <option value="loss">亏损</option><option value="simulated_open">待退出结算</option>
           </select></label>
           <label>股票搜索<input id="blocked-history-search" type="search" placeholder="代码或名称"></label>
-          <label>异动风险<select id="blocked-history-risk">
+          <label>风险提示<select id="blocked-history-risk">
             <option value="all">全部风险状态</option><option value="serious">仅看严重异动告警</option>
+            <option value="peak">仅看挑战旧峰</option><option value="first_peak">仅看首次挑战旧峰</option>
             <option value="notice">已披露 / 当日公告</option><option value="threshold">门槛测算预警</option>
             <option value="legacy">旧规则期涨幅预警</option><option value="unavailable">风险证据不足</option>
           </select></label>
@@ -339,8 +340,10 @@
             <option value="simulated_open">待退出结算</option>
           </select></label>
           <label>股票搜索<input id="hot-history-search" type="search" placeholder="代码或名称"></label>
-          <label>异动风险<select id="hot-history-risk">
+          <label>风险提示<select id="hot-history-risk">
             <option value="all">全部风险状态</option>
+            <option value="peak">仅看挑战旧峰</option>
+            <option value="first_peak">仅看首次挑战旧峰</option>
             <option value="serious">仅看严重异动告警</option>
             <option value="notice">已披露 / 当日公告</option>
             <option value="threshold">门槛测算预警</option>
