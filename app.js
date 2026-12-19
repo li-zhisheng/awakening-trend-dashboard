@@ -2605,20 +2605,25 @@ function hotHistoryRiskCell(risk) {
     <small>${risk.legacy ? '早于2023-04-10，只作涨幅风险代理。' : '门槛估算不等于交易所正式认定。'}历史公告归档不完整，未命中不等于无风险。</small></details>`;
 }
 
-function renderHotHistory() {
+function renderHotHistory(blockedMode = false) {
   if (!HOT_HISTORY) return;
-  const year = $('#hot-history-year').value;
-  const date = $('#hot-history-date').value.replaceAll('-', '');
-  const result = $('#hot-history-result').value;
-  const search = $('#hot-history-search').value.trim().toLowerCase();
-  const riskFilter = $('#hot-history-risk').value;
+  blockedMode = blockedMode === true;
+  const h = suffix => $(`#${blockedMode ? 'blocked' : 'hot'}-history-${suffix}`);
+  const year = h('year').value;
+  const date = h('date').value.replaceAll('-', '');
+  const result = h('result').value;
+  const search = h('search').value.trim().toLowerCase();
+  const riskFilter = h('risk').value;
   const dateMatches = row => (year === 'all' || row.day.startsWith(year)) && (!date || row.day === date);
   const days = HOT_HISTORY.days.filter(dateMatches);
-  const base = HOT_HISTORY.rows.filter(row => dateMatches(row)
+  const comparison = HOT_HISTORY.rows.filter(row => dateMatches(row)
     && (!search || `${row.code} ${row.name}`.toLowerCase().includes(search)));
+  const base = blockedMode ? comparison.filter(row => row.status === 'market_blocked')
+    .map(row => ({ ...row, ...row.counterfactual, rule_status: row.status })) : comparison;
   const rows = base.filter(row => result === 'all'
-    || (result === 'allowed' ? row.gate.allow_new_buy
-      : row.status === result)).filter(row => {
+    || (result === 'profit' ? finiteNumber(row.net_return) && row.net_return > 0
+      : result === 'loss' ? finiteNumber(row.net_return) && row.net_return < 0
+      : result === 'allowed' ? row.gate.allow_new_buy : row.status === result)).filter(row => {
         const risk = row.abnormal_risk;
         if (riskFilter === 'all') return true;
         if (riskFilter === 'serious') return risk?.serious_warning;
@@ -2627,39 +2632,50 @@ function renderHotHistory() {
         if (riskFilter === 'legacy') return risk?.status === 'legacy_warning';
         return !risk || risk.status === 'unavailable';
       }).sort((a, b) => b.day.localeCompare(a.day) || a.selection_order - b.selection_order);
-  $('#hot-history-count').textContent = `${rows.length}条 · ${days.length}个交易日`;
-  $('#hot-history-kpis').innerHTML = [
+  h('count').textContent = `${rows.length}条 · ${days.length}个交易日`;
+  const settled = base.filter(row => finiteNumber(row.net_return));
+  const allowed = comparison.filter(row => row.gate.allow_new_buy && finiteNumber(row.net_return));
+  const meanReturn = values => values.length ? values.reduce((sum, row) => sum + row.net_return, 0) / values.length : null;
+  h('kpis').innerHTML = (blockedMode ? [
+    kpi('市场规则拦截', `${base.length} / ${comparison.length}条`, `占原策略入选 ${pct(comparison.length ? base.length / comparison.length : null)}`),
+    kpi('拦截股平均净收益', signedPct(meanReturn(settled)), `${settled.length}条已结算 · 逐股算术平均`),
+    kpi('拦截股胜率', pct(settled.length ? settled.filter(row => row.net_return > 0).length / settled.length : null), '当前年份 / 日期 / 股票范围'),
+    kpi('放行股平均净收益', signedPct(meanReturn(allowed)), `${allowed.length}条已结算 · 同范围比较`),
+    kpi('待退出 / 待核验', `${base.length - settled.length}条`, '未结算收益不按零收益计入平均'),
+  ] : [
     kpi('原策略入选', `${base.length}条`, '当前年份 / 日期 / 股票范围'),
     kpi('新规则放行', `${base.filter(row => row.gate.allow_new_buy).length}条`, '全部逐股独立测算收益'),
     kpi('市场拦截', `${base.filter(row => row.status === 'market_blocked').length}条`, '当日禁止热榜新买入'),
     kpi('已结算收益', `${base.filter(row => row.status === 'simulated_closed').length}条`, '逐股收益，与账户现金和持仓无关'),
     kpi('严重异动告警', `${base.filter(row => row.gate.allow_new_buy && row.abnormal_risk?.serious_warning).length}条`, '符合新规则的记录，仅提示不剔除收益'),
-  ].join('');
+  ]).join('');
   const selectedDay = date && days[0];
-  $('#hot-history-day-note').textContent = date
+  h('day-note').textContent = date
     ? !selectedDay ? '所选日期不在当前年份及历史交易日范围内。'
       : `${dayText(date)} · ${selectedDay.allow_new_buy ? '允许热榜新买入' : '暂停热榜新买入'} · ${
         hotHistoryGateText(selectedDay)} · ${selectedDay.coverage_status === 'verified'
           ? `选股证据可复核，原策略入选 ${selectedDay.selected}只`
           : '选股证据不足，不能判定无候选'}`
-    : '按选股日倒序排列。符合新规则的每只股票均独立计算收益；同股连续入选也分别测算。逐股收益不代表组合收益。所有时间均为北京时间。';
-  $('#hot-history-table').innerHTML = `<colgroup>${['10%', '8%', '11%', '12%', '10%', '8%', '10%', '22%', '9%'].map(width => `<col style="width:${width}">`).join('')}</colgroup><thead><tr>
+    : blockedMode ? '只展示市场量能与趋势规则拦截的原策略入选股。假设忽略市场过滤逐股买入，同股连续入选分别测算，不受现金或已有持仓限制；收益不是组合收益或实际成交。统计随年份、日期、股票搜索变化，收益与异动筛选仅筛选明细。所有时间均为北京时间。'
+      : '按选股日倒序排列。符合新规则的每只股票均独立计算收益；同股连续入选也分别测算。逐股收益不代表组合收益。所有时间均为北京时间。';
+  h('table').innerHTML = `<colgroup>${['10%', '8%', '11%', '12%', '10%', '8%', '10%', '22%', '9%'].map(width => `<col style="width:${width}">`).join('')}</colgroup><thead><tr>
     <th>选股日期</th><th>股票</th><th title="选股当天严重异动风险">当天异动风险</th><th>规则 / 测算</th><th>高开 / 热榜</th>
     <th class="hot-history-auction-amount">竞价金额</th><th>市场门槛</th><th>独立模拟买卖</th><th>逐股净收益</th>
     </tr></thead><tbody>${rows.length ? rows.map(row => `<tr class="${row.abnormal_risk?.serious_warning ? 'hot-history-risk-warning' : ''}">
       <td>${escapeHtml(dayText(row.day))}<small>${escapeHtml(row.signal_time)}</small></td>
       <td><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.code)} · ${escapeHtml(row.tier)} #${row.selection_order}</small></td>
       <td class="hot-history-risk-cell">${hotHistoryRiskCell(row.abnormal_risk)}</td>
-      <td><span class="audit-badge ${row.gate.allow_new_buy ? 'ready' : 'warning'}">${escapeHtml(hotHistoryLabels[row.status] || row.status)}</span>
-        <small>${row.gate.allow_new_buy ? '市场规则放行' : '禁止新买入'}</small></td>
+      <td><span class="audit-badge ${row.gate.allow_new_buy ? 'ready' : 'warning'}">${escapeHtml(blockedMode ? '市场规则拦截' : hotHistoryLabels[row.status] || row.status)}</span>
+        <small>${blockedMode ? hotHistoryLabels[row.status] || '测算证据待核验' : row.gate.allow_new_buy ? '市场规则放行' : '禁止新买入'}</small></td>
       <td>${signedPct(row.gap)}<small>前日 #${row.hot_rank} / 前2日 #${row.previous_hot_rank}</small></td>
       <td class="hot-history-auction-amount">${compactCny(row.auction_amount)}</td>
       <td><details><summary>${row.gate.allow_new_buy ? '放行' : '暂停'} · ${Number(row.gate.previous_amount_trillion).toFixed(3)}万亿</summary>
-        <small>依据 ${escapeHtml(dayText(row.gate.measurement_day))}</small><small>${escapeHtml(hotHistoryGateText(row.gate))}</small></details></td>
-      <td>${row.buy_time ? `${escapeHtml(dayText(row.day))} ${row.buy_time} · ¥${Number(row.buy_price).toFixed(2)}<small>逐信号独立测算</small>` : '未通过市场条件'}
+        <small>依据 ${escapeHtml(dayText(row.gate.measurement_day))}</small><small>${escapeHtml(hotHistoryGateText(row.gate))}</small>${blockedMode ? '<small>前日成交额未超过1.5万亿，且3日均额与双指数趋势组合条件未全部通过。</small>' : ''}</details></td>
+      <td>${row.buy_time ? `${escapeHtml(dayText(row.day))} ${row.buy_time} · ¥${Number(row.buy_price).toFixed(2)}<small>${blockedMode ? '忽略市场过滤 · 假设买入' : '逐信号独立测算'}</small>` : '未通过市场条件'}
         <small>${row.sell_day ? `${escapeHtml(dayText(row.sell_day))} ${row.sell_time} · ¥${Number(row.sell_price).toFixed(2)}` : row.status === 'simulated_open' ? '截至历史末日待退出结算' : '--'}</small></td>
       <td class="${tone(row.net_return)}">${signedPct(row.net_return)}${row.status === 'simulated_open' && finiteNumber(row.unrealized_return) ? `<small>浮动 ${signedPct(row.unrealized_return)}</small>` : ''}</td>
     </tr>`).join('') : '<tr><td colspan="9" class="review-empty">当前筛选无入选记录；请结合逐日覆盖检查，证据不足日不能判为无候选。</td></tr>'}</tbody>`;
+  if (blockedMode) return;
   $('#hot-history-coverage-table').innerHTML = `<thead><tr><th>交易日</th><th>市场门槛</th><th>前日成交额</th><th>3日均额</th><th>沪 / 深60日线</th><th>原策略入选</th><th>历史证据</th></tr></thead><tbody>${[...days].reverse().map(row => `<tr>
     <td>${escapeHtml(dayText(row.day))}<small>依据 ${escapeHtml(dayText(row.measurement_day))}</small></td>
     <td>${row.allow_new_buy ? '放行' : '暂停'}</td><td>${finiteNumber(row.previous_amount_trillion) ? Number(row.previous_amount_trillion).toFixed(3) + '万亿' : '--'}</td>
@@ -2687,10 +2703,18 @@ async function loadHotHistory() {
     $('#hot-history-notice').textContent = `${payload.rule} ${payload.basis} ${payload.limitations}`;
     $('#hot-history-risk-notice').textContent = payload.risk_basis;
     renderHotHistory();
+    $('#blocked-history-date').max = dayText(payload.end_day);
+    $('#blocked-history-status').textContent = `${dayText(payload.start_day)} — ${dayText(payload.end_day)}`;
+    $('#blocked-history-status').className = 'status ready';
+    $('#blocked-history-notice').textContent = `拦截原因：${payload.rule} 此页仅忽略这条市场规则，保留原选股和退出规则。单边费用及滑点合计0.1%，含复权调整。历史日榜代理与公告数据存在缺口，假设收益不代表实际订单。`;
+    renderHotHistory(true);
   } catch (error) {
     $('#hot-history-status').textContent = '历史数据读取失败';
     $('#hot-history-status').className = 'status error';
     $('#hot-history-notice').textContent = `历史选股不可用：${error.message}。其他页面仍可正常使用。`;
+    $('#blocked-history-status').textContent = '拦截历史读取失败';
+    $('#blocked-history-status').className = 'status error';
+    $('#blocked-history-notice').textContent = `拦截股测算不可用：${error.message}`;
   }
 }
 
@@ -2710,6 +2734,17 @@ function setActiveView(button) {
 }
 
 function bind() {
+  ['year', 'date', 'result', 'risk'].forEach(suffix =>
+    $(`#blocked-history-${suffix}`).addEventListener('change', () => renderHotHistory(true)));
+  $('#blocked-history-search').addEventListener('input', () => renderHotHistory(true));
+  $('#blocked-history-reset').addEventListener('click', () => {
+    $('#blocked-history-year').value = 'all';
+    $('#blocked-history-date').value = '';
+    $('#blocked-history-result').value = 'all';
+    $('#blocked-history-search').value = '';
+    $('#blocked-history-risk').value = 'all';
+    renderHotHistory(true);
+  });
   ['#hot-history-year', '#hot-history-date', '#hot-history-result', '#hot-history-risk'].forEach(selector =>
     $(selector).addEventListener('change', renderHotHistory));
   $('#hot-history-search').addEventListener('input', renderHotHistory);
@@ -2849,6 +2884,9 @@ async function start() {
     loadHotHistory();
     if (location.hash === '#falcon-history') {
       setActiveView($('.view-tabs [data-view="core-research"]'));
+    }
+    if (location.hash === '#falcon-blocked') {
+      setActiveView($('.view-tabs [data-view="blocked-history"]'));
     }
     if (LOCAL_CONTROL_MODE) {
       loadMaintenance();
