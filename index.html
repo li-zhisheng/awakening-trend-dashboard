@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>猎鹰选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261220-stable-release">
+  <link rel="stylesheet" href="styles.css?v=20261226-current-first-r2">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261220-stable-release" defer></script>
+  <script src="app.js?v=20261226-current-first-r2" defer></script>
 <style>[data-view="candidates"], #view-candidates, .strategy-panel:has(#review-qinlong), #paper-panel, #repair-data, #repair-status, #operations-panel, .view-tabs button[onclick]{display:none!important}</style></head>
 <body data-view="review">
   <header class="site-header">
@@ -315,11 +315,35 @@
     </section>
 
     <section id="view-core-research" class="view">
+      <div id="core-research-kpis"
+           class="kpi-grid candidate-kpi-grid"></div>
+      <div class="toolbar">
+        <label>年份<select id="core-research-year">
+          <option value="all">全部</option>
+          <option value="2026">2026</option>
+        </select></label>
+        <label>搜索<input id="core-research-search" type="search"
+          placeholder="代码、名称或板块"></label>
+        <span id="core-research-count" class="toolbar-count">--</span>
+      </div>
+      <p id="core-research-notice" class="core-research-notice"></p>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>当前猎鹰选股 · 最新在前</h2>
+            <p>全天正式推荐与候选记录，推荐不等于成交</p>
+          </div>
+          <span id="core-research-protocol" class="status ready">--</span>
+        </div>
+        <div class="table-wrap candidate-table-wrap">
+          <table id="core-research-table"></table>
+        </div>
+      </section>
       <section id="falcon-hot-history" class="panel hot-history-panel">
         <div class="panel-head">
           <div>
-            <h2>新热榜策略选股 · 2020年至今</h2>
-            <p>猎鹰冻结协议执行记录 · 符合条件个股逐条独立计算收益</p>
+            <h2>旧版热榜历史研究（归档）</h2>
+            <p>历史独立测算，当前策略选股请查看上方表格</p>
           </div>
           <span id="hot-history-status" class="status">读取中</span>
         </div>
@@ -365,30 +389,6 @@
           <p class="core-research-notice">缺榜或缺行情标记为证据不足；即使没有选股，也保留逐日记录。此处随年份、日期筛选。</p>
           <div class="table-wrap hot-history-table-wrap"><table id="hot-history-coverage-table"></table></div>
         </details>
-      </section>
-      <div id="core-research-kpis"
-           class="kpi-grid candidate-kpi-grid"></div>
-      <div class="toolbar">
-        <label>年份<select id="core-research-year">
-          <option value="all">全部</option>
-          <option value="2026">2026</option>
-        </select></label>
-        <label>搜索<input id="core-research-search" type="search"
-          placeholder="代码、名称或板块"></label>
-        <span id="core-research-count" class="toolbar-count">--</span>
-      </div>
-      <p id="core-research-notice" class="core-research-notice"></p>
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>猎鹰冻结协议每日复核</h2>
-            <p>当前正式策略的推荐与空仓结论</p>
-          </div>
-          <span id="core-research-protocol" class="status ready">--</span>
-        </div>
-        <div class="table-wrap candidate-table-wrap">
-          <table id="core-research-table"></table>
-        </div>
       </section>
       <section class="panel backtest-audit-panel">
         <div class="panel-head">

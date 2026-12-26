@@ -1946,7 +1946,8 @@ function coreResearchRows() {
       row.code, row.name, row.sector_code, row.sector_name,
     ].join(' ').toLowerCase();
     return !search || haystack.includes(search);
-  });
+  }).sort((a, b) => String(b.day).localeCompare(String(a.day))
+    || String(a.signal_at || '').localeCompare(String(b.signal_at || '')));
 }
 
 function falconDailyConclusion(row) {
