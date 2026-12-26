@@ -2674,7 +2674,7 @@ function renderHotHistory() {
   const range = account ? `${dayText(account.from_day)} — ${dayText(account.through_day)}` : '暂无可核验账户统计';
   $('#falcon-performance-range').textContent = range;
   $('#falcon-performance-notice').textContent = account
-    ? `${account.basis} 全部指标采用所选账户的同一区间。2020年至今完整核心＋热榜组合尚未计算。`
+    ? `${account.basis} 全部指标采用所选账户的同一区间。核心＋热榜组合的100%仓位结果尚未核验，旧95%归档仅作历史参考。`
     : '账户统计证据暂不可用。';
   h('status').textContent = `${dayText(history.start_day)} — ${dayText(history.end_day)}`;
   h('status').className = 'status ready';
