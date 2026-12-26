@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>猎鹰选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261226-unified-falcon-r4">
+  <link rel="stylesheet" href="styles.css?v=20261226-unified-falcon-r5">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261226-unified-falcon-r4" defer></script>
+  <script src="app.js?v=20261226-unified-falcon-r5" defer></script>
 <style>[data-view="candidates"], #view-candidates, .strategy-panel:has(#review-qinlong), #paper-panel, #repair-data, #repair-status, #operations-panel, .view-tabs button[onclick]{display:none!important}</style></head>
 <body data-view="review">
   <header class="site-header">
@@ -280,8 +280,8 @@
       <section id="falcon-hot-history" class="panel hot-history-panel">
         <div class="panel-head">
           <div>
-            <h2>猎鹰选股 · 生产与历史</h2>
-            <p>统一按日期倒序查看，同日优先展示生产记录</p>
+            <h2>猎鹰选股 · 2020年至今</h2>
+            <p>统一日榜口径重算，列出全部符合策略的股票</p>
           </div>
           <span id="hot-history-status" class="status">读取中</span>
         </div>
@@ -289,20 +289,17 @@
         <p id="hot-history-risk-notice" class="core-research-notice"></p>
         <div class="toolbar">
           <label>年份<select id="hot-history-year">
-            <option value="all">2020年至今</option>
+            <option value="all" selected>2020年至今</option>
             <option value="2020">2020</option><option value="2021">2021</option>
             <option value="2022">2022</option><option value="2023">2023</option>
             <option value="2024">2024</option><option value="2025">2025</option>
-            <option value="2026" selected>2026</option>
+            <option value="2026">2026</option>
           </select></label>
           <label>选股日期<input id="hot-history-date" type="date" min="2020-01-01"></label>
           <label>结果<select id="hot-history-result">
-            <option value="all" selected>全部选股与候选</option>
-            <option value="production_recommendation">生产正式推荐</option>
-            <option value="production_candidate">生产观察候选</option>
-            <option value="archive">历史研究</option>
-            <option value="simulated_closed">收益已结算</option>
-            <option value="simulated_open">待退出结算</option>
+            <option value="all" selected>全部符合策略</option>
+            <option value="T1">T1</option>
+            <option value="T2">T2</option>
           </select></label>
           <label>股票搜索<input id="hot-history-search" type="search" placeholder="代码、名称或板块"></label>
           <label>风险提示<select id="hot-history-risk">
@@ -321,48 +318,13 @@
             <option value="unavailable">风险证据不足</option>
           </select></label>
           <button id="hot-history-reset" type="button">清除筛选</button>
+          <a href="falcon_history_all.csv" download>下载全部名单 CSV</a>
           <span id="hot-history-count" class="toolbar-count">--</span>
         </div>
         <div id="hot-history-kpis" class="kpi-grid candidate-kpi-grid"></div>
         <p id="hot-history-day-note" class="core-research-notice"></p>
         <div class="table-wrap hot-history-table-wrap"><table id="hot-history-table"></table></div>
-        <details class="hot-history-coverage">
-          <summary>查看逐日结论与数据覆盖（含空仓日）</summary>
-          <p class="core-research-notice">缺榜或缺行情标记为证据不足；即使没有选股，也保留逐日记录。此处随年份、日期筛选。</p>
-          <div class="table-wrap hot-history-table-wrap"><table id="hot-history-coverage-table"></table></div>
-        </details>
       </section>
-      <details class="panel backtest-audit-panel">
-        <summary>旧版 v9 账户审计（不参与当前统计）</summary>
-        <div class="panel-head">
-          <div>
-            <h2>v9 历史账户审计</h2>
-            <p>旧版近似回测，保留审计证据；不代表当前 v12 表现</p>
-          </div>
-          <span id="backtest-audit-status" class="status warning">历史近似</span>
-        </div>
-        <div id="backtest-audit-kpis"
-             class="kpi-grid candidate-kpi-grid"></div>
-        <p id="backtest-audit-notice"
-           class="core-research-notice audit-warning"></p>
-        <div class="toolbar backtest-audit-toolbar">
-          <label>候选结果<select id="backtest-audit-result">
-            <option value="all">全部</option>
-            <option value="profit">候选盈利</option>
-            <option value="loss">候选亏损</option>
-            <option value="excluded_account">未纳入账户</option>
-          </select></label>
-          <label>入选方式<select id="backtest-audit-mode">
-            <option value="all">全部</option>
-            <option value="sector_confirmation">板块确认</option>
-            <option value="hot_rank_confirmation">热榜确认</option>
-          </select></label>
-          <span id="backtest-audit-count" class="toolbar-count">--</span>
-        </div>
-        <div class="table-wrap backtest-audit-table-wrap">
-          <table id="backtest-audit-table"></table>
-        </div>
-      </details>
     </section>
 
   </main>

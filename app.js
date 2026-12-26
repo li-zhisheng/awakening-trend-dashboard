@@ -2537,7 +2537,7 @@ function unifiedFalconHistory(archive, production) {
 
 function falconRuleLabels(row) {
   const labels = [...(row.rule_triggers || [])];
-  const gate = row.source === 'production' ? row.market_gate : row.gate;
+  const gate = row.market_gate || row.gate;
   if (gate?.state === 'unavailable' || gate?.gate_known === false) {
     labels.push('市场规则数据未就绪');
   } else if (gate?.allow_new_buy === false) {
@@ -2555,7 +2555,7 @@ function falconRuleCell(row) {
   const labels = falconRuleLabels(row);
   return labels.length ? labels.map(label =>
     `<small class="risk-caution">⚠ ${escapeHtml(label)}</small>`).join('')
-    : '<small class="risk-neutral">未记录触发规则</small>';
+    : '<small class="risk-neutral">已计算项未记录触发规则</small>';
 }
 
 function productionFalconCells(row) {
@@ -2655,6 +2655,83 @@ function hotHistoryExplosionCell(risk) {
 }
 
 function renderHotHistory() {
+  const h = suffix => $(`#hot-history-${suffix}`);
+  if (!HOT_HISTORY) {
+    h('notice').textContent = '正在读取2020年至今统一重算名单…';
+    h('table').innerHTML = '';
+    return;
+  }
+  const history = HOT_HISTORY;
+  h('status').textContent = `${dayText(history.start_day)} — ${dayText(history.end_day)}`;
+  h('status').className = 'status ready';
+  h('date').max = dayText(history.end_day);
+  h('notice').textContent = `${history.rule} ${history.basis} ${history.limitations}`;
+  const year = h('year').value;
+  const date = compactDay(h('date').value);
+  const search = h('search').value.trim().toLowerCase();
+  const result = h('result').value;
+  const risk = h('risk').value;
+  const dateMatches = row => (year === 'all' || row.day.startsWith(year))
+    && (!date || row.day === date);
+  const rows = history.rows.filter(row => {
+    if (!dateMatches(row) || (result !== 'all' && row.tier !== result)) return false;
+    if (search && !`${row.code} ${row.name}`.toLowerCase().includes(search)) return false;
+    const labels = falconRuleLabels(row);
+    if (risk === 'all') return true;
+    if (risk === 'triggered') return labels.length > 0;
+    if (risk === 'market') return labels.some(x => x.includes('量能') || x.includes('市场规则'));
+    if (risk === 'crowding') return labels.some(x => x.includes('连板拥挤'));
+    if (risk === 'peak') return row.peak_risk?.warning;
+    if (risk === 'first_peak') return row.peak_risk?.status === 'first_challenge';
+    if (risk === 'peer') return row.peer_risk?.warning;
+    if (risk === 'peer_unknown') return !row.peer_risk || row.peer_risk.status === 'unavailable';
+    if (risk === 'explosion') return row.explosion_risk?.warning;
+    if (risk === 'explosion_unknown') return !row.explosion_risk || row.explosion_risk.status === 'unavailable';
+    if (risk === 'serious') return row.abnormal_risk?.serious_warning;
+    if (risk === 'notice') return row.abnormal_risk?.notice_evidence?.length;
+    if (risk === 'threshold') return row.abnormal_risk?.warnings?.some(x =>
+      ['threshold_reached', 'threshold_reachable'].includes(x));
+    if (risk === 'legacy') return row.abnormal_risk?.status === 'legacy_warning';
+    return !row.abnormal_risk || row.abnormal_risk.status === 'unavailable';
+  }).sort((a, b) => b.day.localeCompare(a.day) || a.selection_order - b.selection_order);
+  const days = history.days.filter(dateMatches);
+  const incomplete = days.filter(row => row.status !== 'verified');
+  h('count').textContent = `显示 ${rows.length} 条 / 全期 ${history.rows.length} 条`;
+  h('kpis').innerHTML = [
+    kpi('符合策略', `${rows.length} 条`, '全部列出，不按账户容量截断'),
+    kpi('入选日期', `${new Set(rows.map(r => r.day)).size} 日`, '同日T1优先，无T1才T2'),
+    kpi('T1 / T2', `${rows.filter(r => r.tier === 'T1').length} / ${
+      rows.filter(r => r.tier === 'T2').length}`, '全期同一套筛选规则'),
+    kpi('数据待补日期', `${incomplete.length} 日`, '缺数据不等于没有机会'),
+  ].join('');
+  const missingByYear = Object.entries(incomplete.reduce((out, row) => {
+    const key = row.day.slice(0, 4); out[key] = (out[key] || 0) + 1; return out;
+  }, {})).map(([key, value]) => `${key}年${value}日`).join('、');
+  h('day-note').textContent = date
+    ? (!days.length ? '所选日期不在当前年份或交易日范围内。'
+      : days[0]?.status !== 'verified' ? '该日数据不足，名单可能不完整。'
+      : rows.length ? `该日符合策略 ${rows.length} 只。` : '该日完整筛选未发现符合策略股票。')
+    : `数据缺口：${missingByYear || '无'}。名单保留证据完整的入选股；板块均标记“未计算”。`;
+  h('table').innerHTML = `<thead><tr><th>选股日期</th><th>股票</th>
+    <th>级别 / 热榜</th><th>竞价高开</th><th>竞价价格</th><th>竞价金额</th>
+    <th>20次金额比 / 分位</th><th>触发规则 / 风险提示</th><th>板块</th>
+    </tr></thead><tbody>${rows.length ? rows.map(row => `<tr>
+      <td>${escapeHtml(dayText(row.day))}${row.selection_coverage === 'partial'
+        ? '<small>本股已确认，当日名单可能不全</small>' : ''}</td>
+      <td><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.code)}</small></td>
+      <td>${escapeHtml(row.tier)}<small>前日 #${row.hot_rank} / 前2日 #${row.previous_hot_rank}</small></td>
+      <td>${signedPct(row.gap)}</td><td>¥${Number(row.auction_price).toFixed(2)}</td>
+      <td>${compactCny(row.auction_amount)}</td>
+      <td>${Number(row.amount_ratio).toFixed(2)}x<small>金额分位 ${pct(row.percentile)}</small></td>
+      <td class="review-reason">${falconRuleCell(row)}${
+        row.abnormal_risk ? hotHistoryRiskCell(row.abnormal_risk) : '<small>严重异动未计算</small>'}${
+        row.peak_risk ? hotHistoryPeakCell(row.peak_risk) : '<small>旧峰未计算</small>'}${
+        row.peer_risk ? hotHistoryPeerCell(row.peer_risk) : '<small>同伴未计算</small>'}${
+        row.explosion_risk ? hotHistoryExplosionCell(row.explosion_risk) : '<small>两板未计算</small>'}</td>
+      <td>未计算</td></tr>`).join('') : '<tr><td colspan="9" class="empty">当前筛选无符合策略股票</td></tr>'}</tbody>`;
+}
+
+function renderLegacyHotHistory() {
   const history = unifiedFalconHistory(HOT_HISTORY, DATA?.falcon_policy_history);
   const dates = [...history.days, ...history.rows].map(row => row.day).sort();
   $('#hot-history-date').max = dayText(dates.at(-1));
@@ -2761,13 +2838,11 @@ async function loadHotHistory() {
     const response = await fetch(`falcon_hot_history.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const payload = await response.json();
-    if (payload.schema !== 'awakening-falcon-v10-hot-history-v1'
+    if (payload.schema !== 'awakening-falcon-unified-history-v1'
       || typeof payload.protocol_revision !== 'string'
-      || payload.calculation_basis !== 'independent_signal'
-      || payload.risk_schema !== 'awakening-falcon-history-abnormal-warning-v1'
       || !Array.isArray(payload.rows) || !Array.isArray(payload.days)) throw new Error('历史数据版本不匹配');
     HOT_HISTORY = payload;
-    $('#hot-history-risk-notice').textContent = `${payload.risk_basis} ${payload.peak_risk_basis || ''} ${payload.peer_risk_basis || ''}`;
+    $('#hot-history-risk-notice').textContent = '风险规则仅作提示，不影响入选；板块未计算。';
     renderHotHistory();
   } catch (error) {
     HOT_HISTORY = null;
@@ -2802,7 +2877,6 @@ function bind() {
     $('#hot-history-search').value = '';
     $('#hot-history-risk').value = 'all';
     renderHotHistory();
-    renderBacktestAudit();
   });
   document.querySelectorAll('.view-tabs [data-view]').forEach((button) => {
     button.addEventListener('click', () => setActiveView(button));
@@ -2810,12 +2884,6 @@ function bind() {
   ['#candidate-year', '#candidate-status', '#candidate-result'].forEach((selector) =>
     $(selector).addEventListener('change', renderCandidates));
   $('#candidate-search').addEventListener('input', renderCandidates);
-  $('#hot-history-year').addEventListener('change', renderBacktestAudit);
-  $('#hot-history-search').addEventListener('input', renderBacktestAudit);
-  $('#backtest-audit-result').addEventListener(
-    'change', renderBacktestAudit);
-  $('#backtest-audit-mode').addEventListener(
-    'change', renderBacktestAudit);
   $('#review-date').addEventListener('change', () => {
     REVIEW_TOUCHED = true;
     renderDailyReview();
@@ -2887,15 +2955,6 @@ async function start() {
     )) {
       throw new Error('猎鹰最终协议历史数据不可用');
     }
-    if (DATA.system_profile?.strategy === 'falcon' && (
-      DATA.falcon_backtest_audit?.schema
-      !== 'awakening-falcon-v9-tiered-t2-backtest-audit-v1'
-      || DATA.falcon_backtest_audit?.evaluated_days !== 300
-      || DATA.falcon_backtest_audit?.trade_days
-        !== DATA.falcon_backtest_audit?.rows?.length
-    )) {
-      throw new Error('猎鹰v9历史回测审计数据不可用');
-    }
     if (
       DATA.ths_hot_rank_history?.schema
       !== 'awakening-ths-hot-rank-dashboard-v1'
@@ -2908,7 +2967,6 @@ async function start() {
     if (DATA.system_profile?.strategy === 'qinlong') renderCandidates();
     if (DATA.system_profile?.strategy === 'falcon') {
       renderCoreResearch();
-      renderBacktestAudit();
     }
     refreshReviewDates(Boolean(LIVE_DATA));
     initHotRank();
