@@ -2662,11 +2662,25 @@ function renderHotHistory() {
     return;
   }
   const history = HOT_HISTORY;
+  const performance = DATA?.falcon_performance;
+  const scope = $('#falcon-performance-scope');
+  if (!scope.options.length && performance?.periods) {
+    scope.innerHTML = performance.periods.map(row =>
+      `<option value="${escapeHtml(row.key)}">${escapeHtml(row.name)} · ${
+        dayText(row.from_day)}—${dayText(row.through_day)}</option>`).join('');
+    scope.value = performance.default_scope;
+  }
+  const account = performance?.periods?.find(row => row.key === scope.value);
+  const range = account ? `${dayText(account.from_day)} — ${dayText(account.through_day)}` : '暂无可核验账户统计';
+  $('#falcon-performance-range').textContent = range;
+  $('#falcon-performance-notice').textContent = account
+    ? `${account.basis} 全部指标采用所选账户的同一区间。2020年至今完整核心＋热榜组合尚未计算。`
+    : '账户统计证据暂不可用。';
   h('status').textContent = `${dayText(history.start_day)} — ${dayText(history.end_day)}`;
   h('status').className = 'status ready';
   h('date').max = dayText(history.end_day);
-  h('notice').textContent = `${history.return_basis} ${history.account?.basis || ''} ${
-    history.limitations} 最终收益与最大回撤为全期模拟账户指标；逐股收益独立计算，不相加为账户收益。`;
+  h('notice').textContent = `下方仅列热榜通道的逐股记录。${history.return_basis} ${
+    history.limitations} 逐股收益独立计算，不相加为账户收益；年份、日期和股票筛选只筛名单。`;
   const year = h('year').value;
   const date = compactDay(h('date').value);
   const search = h('search').value.trim().toLowerCase();
@@ -2699,14 +2713,13 @@ function renderHotHistory() {
   const incomplete = days.filter(row => row.status !== 'verified');
   h('count').textContent = `显示 ${rows.length} 条 / 全期 ${history.rows.length} 条`;
   h('kpis').innerHTML = [
-    kpi('最终收益率（全期账户）', history.account?.status === 'factor_unknown' ? '--'
-      : signedPct(history.account?.net_return), '2020年至今连续模拟，含持仓市值',
-      tone(history.account?.net_return)),
-    kpi('最大回撤（全期账户）', history.account?.status === 'factor_unknown' ? '--'
-      : pct(history.account?.maximum_drawdown), '按逐日收盘净值计算',
-      tone(history.account?.maximum_drawdown)),
-    kpi('最终资产（全期账户）', money(history.account?.final_equity),
-      `初始10万元 · ${history.account?.closed_trades || 0}笔已平仓`),
+    kpi('累计收益率', account?.status === 'factor_unknown' ? '--'
+      : signedPct(account?.net_return), account?.name || '暂无证据',
+      tone(account?.net_return)),
+    kpi('最大回撤', account?.status === 'factor_unknown' ? '--'
+      : pct(account?.maximum_drawdown), range, 'loss'),
+    kpi('期末资产', account ? money(account.final_equity) : '--',
+      account ? `初始${compactCny(account.initial_cash)} · ${account.closed_trades}笔已平仓` : ''),
     kpi('个股收益已结算', `${rows.filter(r => finiteNumber(r.net_return)).length} / ${rows.length}`,
       '每次入选独立计算，已扣买卖费用'),
   ].join('');
@@ -2879,6 +2892,7 @@ function setActiveView(button) {
 }
 
 function bind() {
+  $('#falcon-performance-scope').addEventListener('change', renderHotHistory);
   ['#hot-history-year', '#hot-history-date', '#hot-history-result', '#hot-history-risk'].forEach(selector =>
     $(selector).addEventListener('change', renderHotHistory));
   $('#hot-history-search').addEventListener('input', renderHotHistory);
