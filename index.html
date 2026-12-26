@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>猎鹰选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261226-unified-falcon-r5">
+  <link rel="stylesheet" href="styles.css?v=20261226-unified-falcon-r6">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261226-unified-falcon-r5" defer></script>
+  <script src="app.js?v=20261226-unified-falcon-r6" defer></script>
 <style>[data-view="candidates"], #view-candidates, .strategy-panel:has(#review-qinlong), #paper-panel, #repair-data, #repair-status, #operations-panel, .view-tabs button[onclick]{display:none!important}</style></head>
 <body data-view="review">
   <header class="site-header">
@@ -281,10 +281,11 @@
         <div class="panel-head">
           <div>
             <h2>猎鹰选股 · 2020年至今</h2>
-            <p>统一日榜口径重算，列出全部符合策略的股票</p>
+            <p>按2020年到2026年排列，逐股查看净收益</p>
           </div>
           <span id="hot-history-status" class="status">读取中</span>
         </div>
+        <div id="hot-history-kpis" class="kpi-grid candidate-kpi-grid"></div>
         <p id="hot-history-notice" class="core-research-notice">正在读取历史选股…</p>
         <p id="hot-history-risk-notice" class="core-research-notice"></p>
         <div class="toolbar">
@@ -321,7 +322,6 @@
           <a href="falcon_history_all.csv" download>下载全部名单 CSV</a>
           <span id="hot-history-count" class="toolbar-count">--</span>
         </div>
-        <div id="hot-history-kpis" class="kpi-grid candidate-kpi-grid"></div>
         <p id="hot-history-day-note" class="core-research-notice"></p>
         <div class="table-wrap hot-history-table-wrap"><table id="hot-history-table"></table></div>
       </section>

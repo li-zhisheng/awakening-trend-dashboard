@@ -2665,7 +2665,8 @@ function renderHotHistory() {
   h('status').textContent = `${dayText(history.start_day)} — ${dayText(history.end_day)}`;
   h('status').className = 'status ready';
   h('date').max = dayText(history.end_day);
-  h('notice').textContent = `${history.rule} ${history.basis} ${history.limitations}`;
+  h('notice').textContent = `${history.return_basis} ${history.account?.basis || ''} ${
+    history.limitations} 最终收益与最大回撤为全期模拟账户指标；逐股收益独立计算，不相加为账户收益。`;
   const year = h('year').value;
   const date = compactDay(h('date').value);
   const search = h('search').value.trim().toLowerCase();
@@ -2693,16 +2694,21 @@ function renderHotHistory() {
       ['threshold_reached', 'threshold_reachable'].includes(x));
     if (risk === 'legacy') return row.abnormal_risk?.status === 'legacy_warning';
     return !row.abnormal_risk || row.abnormal_risk.status === 'unavailable';
-  }).sort((a, b) => b.day.localeCompare(a.day) || a.selection_order - b.selection_order);
+  }).sort((a, b) => a.day.localeCompare(b.day) || a.selection_order - b.selection_order);
   const days = history.days.filter(dateMatches);
   const incomplete = days.filter(row => row.status !== 'verified');
   h('count').textContent = `显示 ${rows.length} 条 / 全期 ${history.rows.length} 条`;
   h('kpis').innerHTML = [
-    kpi('符合策略', `${rows.length} 条`, '全部列出，不按账户容量截断'),
-    kpi('入选日期', `${new Set(rows.map(r => r.day)).size} 日`, '同日T1优先，无T1才T2'),
-    kpi('T1 / T2', `${rows.filter(r => r.tier === 'T1').length} / ${
-      rows.filter(r => r.tier === 'T2').length}`, '全期同一套筛选规则'),
-    kpi('数据待补日期', `${incomplete.length} 日`, '缺数据不等于没有机会'),
+    kpi('最终收益率（全期账户）', history.account?.status === 'factor_unknown' ? '--'
+      : signedPct(history.account?.net_return), '2020年至今连续模拟，含持仓市值',
+      tone(history.account?.net_return)),
+    kpi('最大回撤（全期账户）', history.account?.status === 'factor_unknown' ? '--'
+      : pct(history.account?.maximum_drawdown), '按逐日收盘净值计算',
+      tone(history.account?.maximum_drawdown)),
+    kpi('最终资产（全期账户）', money(history.account?.final_equity),
+      `初始10万元 · ${history.account?.closed_trades || 0}笔已平仓`),
+    kpi('个股收益已结算', `${rows.filter(r => finiteNumber(r.net_return)).length} / ${rows.length}`,
+      '每次入选独立计算，已扣买卖费用'),
   ].join('');
   const missingByYear = Object.entries(incomplete.reduce((out, row) => {
     const key = row.day.slice(0, 4); out[key] = (out[key] || 0) + 1; return out;
@@ -2712,23 +2718,29 @@ function renderHotHistory() {
       : days[0]?.status !== 'verified' ? '该日数据不足，名单可能不完整。'
       : rows.length ? `该日符合策略 ${rows.length} 只。` : '该日完整筛选未发现符合策略股票。')
     : `数据缺口：${missingByYear || '无'}。名单保留证据完整的入选股；板块均标记“未计算”。`;
+  const returnLabels = {closed: '已结算', open: '待退出',
+    entry_unknown: '买入分钟证据不足', factor_unknown: '除权证据不足'};
   h('table').innerHTML = `<thead><tr><th>选股日期</th><th>股票</th>
-    <th>级别 / 热榜</th><th>竞价高开</th><th>竞价价格</th><th>竞价金额</th>
-    <th>20次金额比 / 分位</th><th>触发规则 / 风险提示</th><th>板块</th>
+    <th>个股净收益率</th><th>卖出日期 / 时间</th><th>级别</th>
+    <th>触发规则 / 风险提示</th><th>板块</th>
     </tr></thead><tbody>${rows.length ? rows.map(row => `<tr>
       <td>${escapeHtml(dayText(row.day))}${row.selection_coverage === 'partial'
         ? '<small>本股已确认，当日名单可能不全</small>' : ''}</td>
       <td><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.code)}</small></td>
-      <td>${escapeHtml(row.tier)}<small>前日 #${row.hot_rank} / 前2日 #${row.previous_hot_rank}</small></td>
-      <td>${signedPct(row.gap)}</td><td>¥${Number(row.auction_price).toFixed(2)}</td>
-      <td>${compactCny(row.auction_amount)}</td>
-      <td>${Number(row.amount_ratio).toFixed(2)}x<small>金额分位 ${pct(row.percentile)}</small></td>
+      <td class="${tone(row.net_return)}"><strong>${signedPct(row.net_return)}</strong>
+        <small>${escapeHtml(returnLabels[row.return_status] || '收益待核验')}${
+          row.return_status === 'open' && finiteNumber(row.unrealized_return)
+            ? ` · 浮动 ${signedPct(row.unrealized_return)}` : ''}</small></td>
+      <td>${row.sell_day ? escapeHtml(dayText(row.sell_day)) : '--'}
+        <small>${row.sell_time ? `${row.sell_time.slice(0,2)}:${row.sell_time.slice(2)}` : ''}${
+          row.deferred_exit_days?.length ? ` · 延后${row.deferred_exit_days.length}个交易日` : ''}</small></td>
+      <td>${escapeHtml(row.tier)}</td>
       <td class="review-reason">${falconRuleCell(row)}${
         row.abnormal_risk ? hotHistoryRiskCell(row.abnormal_risk) : '<small>严重异动未计算</small>'}${
         row.peak_risk ? hotHistoryPeakCell(row.peak_risk) : '<small>旧峰未计算</small>'}${
         row.peer_risk ? hotHistoryPeerCell(row.peer_risk) : '<small>同伴未计算</small>'}${
         row.explosion_risk ? hotHistoryExplosionCell(row.explosion_risk) : '<small>两板未计算</small>'}</td>
-      <td>未计算</td></tr>`).join('') : '<tr><td colspan="9" class="empty">当前筛选无符合策略股票</td></tr>'}</tbody>`;
+      <td>未计算</td></tr>`).join('') : '<tr><td colspan="7" class="empty">当前筛选无符合策略股票</td></tr>'}</tbody>`;
 }
 
 function renderLegacyHotHistory() {
