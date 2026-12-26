@@ -2673,8 +2673,12 @@ function renderHotHistory() {
   const account = performance?.periods?.find(row => row.key === scope.value);
   const range = account ? `${dayText(account.from_day)} — ${dayText(account.through_day)}` : '暂无可核验账户统计';
   $('#falcon-performance-range').textContent = range;
+  const comparison = account?.timing_comparison;
+  const timingNote = comparison?.old_95 && comparison?.old_100 && comparison?.rotation_95
+    ? ` 同期对照：旧买后卖时序95%收益${pct(comparison.old_95.net_return)}（${comparison.old_95.closed_trades}笔）、100%收益${pct(comparison.old_100.net_return)}（${comparison.old_100.closed_trades}笔）；先卖后买换仓95%收益${pct(comparison.rotation_95.net_return)}、100%收益${pct(account.net_return)}。`
+    : '';
   $('#falcon-performance-notice').textContent = account
-    ? `${account.basis} 全部指标采用所选账户的同一区间。核心＋热榜组合的100%仓位结果尚未核验，旧95%归档仅作历史参考。`
+    ? `${account.basis}${timingNote} 全部指标采用所选账户的同一区间。核心＋热榜组合的100%仓位结果尚未核验，旧95%归档仅作历史参考。`
     : '账户统计证据暂不可用。';
   h('status').textContent = `${dayText(history.start_day)} — ${dayText(history.end_day)}`;
   h('status').className = 'status ready';
