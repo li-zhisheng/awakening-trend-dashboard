@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>猎鹰选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261226-current-first-r2">
+  <link rel="stylesheet" href="styles.css?v=20261226-unified-falcon-r3">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261226-current-first-r2" defer></script>
+  <script src="app.js?v=20261226-unified-falcon-r3" defer></script>
 <style>[data-view="candidates"], #view-candidates, .strategy-panel:has(#review-qinlong), #paper-panel, #repair-data, #repair-status, #operations-panel, .view-tabs button[onclick]{display:none!important}</style></head>
 <body data-view="review">
   <header class="site-header">
@@ -315,35 +315,11 @@
     </section>
 
     <section id="view-core-research" class="view">
-      <div id="core-research-kpis"
-           class="kpi-grid candidate-kpi-grid"></div>
-      <div class="toolbar">
-        <label>年份<select id="core-research-year">
-          <option value="all">全部</option>
-          <option value="2026">2026</option>
-        </select></label>
-        <label>搜索<input id="core-research-search" type="search"
-          placeholder="代码、名称或板块"></label>
-        <span id="core-research-count" class="toolbar-count">--</span>
-      </div>
-      <p id="core-research-notice" class="core-research-notice"></p>
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>当前猎鹰选股 · 最新在前</h2>
-            <p>全天正式推荐与候选记录，推荐不等于成交</p>
-          </div>
-          <span id="core-research-protocol" class="status ready">--</span>
-        </div>
-        <div class="table-wrap candidate-table-wrap">
-          <table id="core-research-table"></table>
-        </div>
-      </section>
       <section id="falcon-hot-history" class="panel hot-history-panel">
         <div class="panel-head">
           <div>
-            <h2>旧版热榜历史研究（归档）</h2>
-            <p>历史独立测算，当前策略选股请查看上方表格</p>
+            <h2>猎鹰选股 · 生产与历史</h2>
+            <p>统一按日期倒序查看，同日优先展示生产记录</p>
           </div>
           <span id="hot-history-status" class="status">读取中</span>
         </div>
@@ -359,13 +335,16 @@
           </select></label>
           <label>选股日期<input id="hot-history-date" type="date" min="2020-01-01"></label>
           <label>结果<select id="hot-history-result">
-            <option value="all">全部原策略入选股</option>
-            <option value="allowed" selected>新规则放行</option>
+            <option value="all" selected>全部选股与候选</option>
+            <option value="production_recommendation">生产正式推荐</option>
+            <option value="production_candidate">生产候选未入场</option>
+            <option value="archive">历史研究</option>
+            <option value="allowed">规则放行 / 正式推荐</option>
             <option value="market_blocked">市场过滤拦截</option>
             <option value="simulated_closed">收益已结算</option>
             <option value="simulated_open">待退出结算</option>
           </select></label>
-          <label>股票搜索<input id="hot-history-search" type="search" placeholder="代码或名称"></label>
+          <label>股票搜索<input id="hot-history-search" type="search" placeholder="代码、名称或板块"></label>
           <label>风险提示<select id="hot-history-risk">
             <option value="all">全部风险状态</option>
             <option value="peak">仅看挑战旧峰</option>
@@ -385,16 +364,17 @@
         <p id="hot-history-day-note" class="core-research-notice"></p>
         <div class="table-wrap hot-history-table-wrap"><table id="hot-history-table"></table></div>
         <details class="hot-history-coverage">
-          <summary>查看逐日市场门槛与历史数据覆盖（含无候选日）</summary>
+          <summary>查看逐日结论与数据覆盖（含空仓日）</summary>
           <p class="core-research-notice">缺榜或缺行情标记为证据不足；即使没有选股，也保留逐日记录。此处随年份、日期筛选。</p>
           <div class="table-wrap hot-history-table-wrap"><table id="hot-history-coverage-table"></table></div>
         </details>
       </section>
-      <section class="panel backtest-audit-panel">
+      <details class="panel backtest-audit-panel">
+        <summary>旧版 v9 账户审计（不参与当前统计）</summary>
         <div class="panel-head">
           <div>
-            <h2>猎鹰 v9 300日历史选股（归档）</h2>
-            <p>旧版历史近似回测；不代表当前 v10 市场过滤后的表现</p>
+            <h2>v9 历史账户审计</h2>
+            <p>旧版近似回测，保留审计证据；不代表当前 v12 表现</p>
           </div>
           <span id="backtest-audit-status" class="status warning">历史近似</span>
         </div>
@@ -419,7 +399,7 @@
         <div class="table-wrap backtest-audit-table-wrap">
           <table id="backtest-audit-table"></table>
         </div>
-      </section>
+      </details>
     </section>
 
   </main>
