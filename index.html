@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101417">
   <link rel="icon" href="data:,">
   <title>猎鹰选股看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261226-unified-falcon-r3">
+  <link rel="stylesheet" href="styles.css?v=20261226-unified-falcon-r4">
   <script src="echarts.min.js"></script>
-  <script src="app.js?v=20261226-unified-falcon-r3" defer></script>
+  <script src="app.js?v=20261226-unified-falcon-r4" defer></script>
 <style>[data-view="candidates"], #view-candidates, .strategy-panel:has(#review-qinlong), #paper-panel, #repair-data, #repair-status, #operations-panel, .view-tabs button[onclick]{display:none!important}</style></head>
 <body data-view="review">
   <header class="site-header">
@@ -37,7 +37,6 @@
     <button data-view="hot-rank" type="button">同花顺热榜</button>
     <button data-view="candidates" type="button">擒龙选股</button>
     <button data-view="core-research" type="button">猎鹰选股</button>
-    <button data-view="blocked-history" type="button">规则拦截股</button>
     <button type="button" onclick="location.href='tail_fallback.html'">尾盘兜底</button>
   </nav>
 
@@ -277,43 +276,6 @@
       </section>
     </section>
 
-    <section id="view-blocked-history" class="view">
-      <section class="panel hot-history-panel">
-        <div class="panel-head">
-          <div><h2>市场规则拦截股 · 独立收益复核</h2><p>忽略量能与趋势过滤，查看原本入选股票的假设买入表现</p></div>
-          <span id="blocked-history-status" class="status">读取中</span>
-        </div>
-        <p id="blocked-history-notice" class="core-research-notice">正在读取拦截记录…</p>
-        <div class="toolbar">
-          <label>年份<select id="blocked-history-year">
-            <option value="all" selected>2020年至今</option>
-            <option value="2020">2020</option><option value="2021">2021</option>
-            <option value="2022">2022</option><option value="2023">2023</option>
-            <option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option>
-          </select></label>
-          <label>选股日期<input id="blocked-history-date" type="date" min="2020-01-01"></label>
-          <label>收益结果<select id="blocked-history-result">
-            <option value="all">全部拦截股</option><option value="profit">盈利</option>
-            <option value="loss">亏损</option><option value="simulated_open">待退出结算</option>
-          </select></label>
-          <label>股票搜索<input id="blocked-history-search" type="search" placeholder="代码或名称"></label>
-          <label>风险提示<select id="blocked-history-risk">
-            <option value="all">全部风险状态</option><option value="serious">仅看严重异动告警</option>
-            <option value="peak">仅看挑战旧峰</option><option value="first_peak">仅看首次挑战旧峰</option>
-            <option value="peer">仅看同伴负反馈</option><option value="peer_unknown">同伴证据不足</option>
-            <option value="explosion">仅看两板爆量高开</option><option value="explosion_unknown">两板证据不足</option>
-            <option value="notice">已披露 / 当日公告</option><option value="threshold">门槛测算预警</option>
-            <option value="legacy">旧规则期涨幅预警</option><option value="unavailable">风险证据不足</option>
-          </select></label>
-          <button id="blocked-history-reset" type="button">清除筛选</button>
-          <span id="blocked-history-count" class="toolbar-count">--</span>
-        </div>
-        <div id="blocked-history-kpis" class="kpi-grid candidate-kpi-grid"></div>
-        <p id="blocked-history-day-note" class="core-research-notice"></p>
-        <div class="table-wrap hot-history-table-wrap"><table id="blocked-history-table"></table></div>
-      </section>
-    </section>
-
     <section id="view-core-research" class="view">
       <section id="falcon-hot-history" class="panel hot-history-panel">
         <div class="panel-head">
@@ -337,16 +299,17 @@
           <label>结果<select id="hot-history-result">
             <option value="all" selected>全部选股与候选</option>
             <option value="production_recommendation">生产正式推荐</option>
-            <option value="production_candidate">生产候选未入场</option>
+            <option value="production_candidate">生产观察候选</option>
             <option value="archive">历史研究</option>
-            <option value="allowed">规则放行 / 正式推荐</option>
-            <option value="market_blocked">市场过滤拦截</option>
             <option value="simulated_closed">收益已结算</option>
             <option value="simulated_open">待退出结算</option>
           </select></label>
           <label>股票搜索<input id="hot-history-search" type="search" placeholder="代码、名称或板块"></label>
           <label>风险提示<select id="hot-history-risk">
             <option value="all">全部风险状态</option>
+            <option value="triggered">触发任一规则</option>
+            <option value="market">量能 / 趋势提示</option>
+            <option value="crowding">连板拥挤提示</option>
             <option value="peak">仅看挑战旧峰</option>
             <option value="first_peak">仅看首次挑战旧峰</option>
             <option value="peer">仅看同伴负反馈</option><option value="peer_unknown">同伴证据不足</option>
