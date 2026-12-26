@@ -213,8 +213,8 @@ function renderOperations(payload) {
     `${dayText(payload.date)} · ${labels[period.phase] || '--'}`,
     `应有完整行情截至 ${dayText(period.expected_market_day)}`,
     `worker最后记录 ${dateTime(payload.last_worker_update)}`,
-    `盘前擒龙 ${readinessText(readiness.qinlong_v555)}；猎鹰 ${
-      readinessText(readiness.falcon_v2)}；历史覆盖 ${
+    `盘前${DATA?.system_profile?.strategy === 'falcon' ? '猎鹰' : '擒龙'} ${
+      readinessText(readiness[DATA?.system_profile?.strategy === 'falcon' ? 'falcon_v2' : 'qinlong_v555'])}；历史覆盖 ${
       readinessText(payload.preflight_market_archive_ready)}；完整归档 ${
       readinessText(payload.preflight_archive_ready)}`,
     `日线库截至 ${dayText(sources.through_day)}，权威来源占比 ${
@@ -1957,6 +1957,8 @@ function falconDailyConclusion(row) {
       ['无合格推荐', '没有通过236%入口激活及可执行买点门控的股票'],
     production_runtime_no_opportunity:
       ['主动空仓', '生产运行已完成，当日没有满足最终门控的机会'],
+    production_runtime_opportunity:
+      ['当日有正式推荐', '已汇总全天正式机会；推荐不等于实际成交'],
     production_runtime_risk_off_waiting:
       ['风险关闭', '生产运行已完成，市场风险门禁要求保持现金'],
     production_runtime_data_unavailable:
@@ -1989,7 +1991,7 @@ function renderCoreResearch() {
       `${history.observed_candidates || 0}只候选被入场门禁阻断`),
   ].join('');
   $('#core-research-notice').textContent =
-    'falcon_v10_hot_market_regime_final：先检验前日沪深A股量能及双指数趋势；放行后09:25执行T1，仅当T1零候选时开放T2。停买不影响已有持仓退出，猎鹰核心使用剩余现金，总仓位不超过100%。';
+    `当前冻结协议：${DATA.falcon_protocol_revision || '--'}。汇总全天正式推荐及热榜候选，重复机会保留首次信号时间。推荐不等于实际成交。`;
   const rows = coreResearchRows();
   $('#core-research-count').textContent =
     `${rows.length}条证据 · ${history.recommendations}只最终推荐`;
@@ -2023,7 +2025,7 @@ function renderCoreResearch() {
       <td><span class="audit-badge ${
         row.selection_status === 'blocked_before_entry' ? 'warning' : 'ready'
       }">${row.selection_status === 'blocked_before_entry'
-        ? '候选未入场' : '最终协议复核'}</span>
+        ? '候选未入场' : '正式推荐'}</span>
         ${row.selection_status === 'blocked_before_entry'
           ? '<small class="audit-note">不计收益</small>' : ''}</td>
     </tr>`).join('')}${emptyDays.map((row) => {
@@ -2300,10 +2302,13 @@ function renderDailyReview() {
   );
   $('#review-day-title').textContent = dayText(day);
   $('#review-kpis').innerHTML = [
-    kpi('擒龙选股', qinlongRows.length ? `${qinlongRows.length}只` : '空仓',
-      DATA.production_strategy_review?.daily?.[day]?.qinlong?.detail || ''),
-    kpi('猎鹰选股', falconRows.length ? `${falconRows.length}只` : '空仓',
-      DATA.production_strategy_review?.daily?.[day]?.falcon?.detail || ''),
+    ...(DATA.system_profile?.strategy === 'qinlong' ? [
+      kpi('擒龙选股', qinlongRows.length ? `${qinlongRows.length}只` : '空仓',
+        DATA.production_strategy_review?.daily?.[day]?.qinlong?.detail || ''),
+    ] : [
+      kpi('猎鹰选股', falconRows.length ? `${falconRows.length}只` : '空仓',
+        DATA.production_strategy_review?.daily?.[day]?.falcon?.detail || ''),
+    ]),
     kpi('完成买卖', `${completed.length}笔`, '已同时记录买入与卖出时间'),
     kpi('审计作废', `${invalidated.length}笔`,
       invalidated.length ? '保留原推送并标明纠正结论' : '当日无作废信号',
@@ -2732,7 +2737,7 @@ async function loadHotHistory() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const payload = await response.json();
     if (payload.schema !== 'awakening-falcon-v10-hot-history-v1'
-      || payload.protocol_revision !== 'falcon_v10_hot_market_regime_final'
+      || typeof payload.protocol_revision !== 'string'
       || payload.calculation_basis !== 'independent_signal'
       || payload.risk_schema !== 'awakening-falcon-history-abnormal-warning-v1'
       || !Array.isArray(payload.rows) || !Array.isArray(payload.days)) throw new Error('历史数据版本不匹配');
@@ -2740,7 +2745,7 @@ async function loadHotHistory() {
     $('#hot-history-date').max = dayText(payload.end_day);
     $('#hot-history-status').textContent = `${dayText(payload.start_day)} — ${dayText(payload.end_day)}`;
     $('#hot-history-status').className = 'status ready';
-    $('#hot-history-notice').textContent = `${payload.rule} ${payload.basis} ${payload.limitations}`;
+    $('#hot-history-notice').textContent = `历史归档协议：${payload.protocol_revision}。${payload.protocol_revision !== DATA?.falcon_protocol_revision ? '归档结果仅作历史参考，不作为当前策略执行依据。' : ''} ${payload.rule} ${payload.basis} ${payload.limitations}`;
     $('#hot-history-risk-notice').textContent = `${payload.risk_basis} ${payload.peak_risk_basis || ''} ${payload.peer_risk_basis || ''}`;
     renderHotHistory();
     $('#blocked-history-date').max = dayText(payload.end_day);
@@ -2765,7 +2770,7 @@ function setActiveView(button) {
     item.classList.toggle('active', item === button));
   document.querySelectorAll('.view').forEach((view) =>
     view.classList.toggle('active', view.id === `view-${viewName}`));
-  $('#strategy-state').textContent = '擒龙 + 猎鹰 · 生产审计';
+  $('#strategy-state').textContent = `${DATA?.system_profile?.strategy === 'falcon' ? '猎鹰' : '擒龙'} · 生产审计`;
   $('#strategy-state').className = 'status ready';
   if (viewName === 'hot-rank') {
     requestAnimationFrame(() => HOT_RANK_CHART?.resize());
@@ -2865,18 +2870,6 @@ function bind() {
 async function start() {
   try {
     $('#local-controls').hidden = !LOCAL_CONTROL_MODE;
-    if (LOCAL_CONTROL_MODE) {
-      loadOperations();
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-          clearTimeout(operationsTimer);
-          clearTimeout(paperTimer);
-        } else {
-          loadOperations();
-          loadPaperState();
-        }
-      });
-    }
     const response = await fetch(`data.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     DATA = await response.json();
@@ -2889,21 +2882,21 @@ async function start() {
     ) {
       throw new Error('双策略复盘数据不可用');
     }
-    if (
+    if (DATA.system_profile?.strategy === 'falcon' && (
       DATA.falcon_policy_history?.schema
       !== 'awakening-falcon-final-policy-history-v1'
       || DATA.falcon_policy_history?.protocol_revision
-      !== 'falcon_v10_hot_market_regime_final'
-    ) {
+      !== DATA.falcon_protocol_revision
+    )) {
       throw new Error('猎鹰最终协议历史数据不可用');
     }
-    if (
+    if (DATA.system_profile?.strategy === 'falcon' && (
       DATA.falcon_backtest_audit?.schema
       !== 'awakening-falcon-v9-tiered-t2-backtest-audit-v1'
       || DATA.falcon_backtest_audit?.evaluated_days !== 300
       || DATA.falcon_backtest_audit?.trade_days
         !== DATA.falcon_backtest_audit?.rows?.length
-    ) {
+    )) {
       throw new Error('猎鹰v9历史回测审计数据不可用');
     }
     if (
@@ -2912,25 +2905,37 @@ async function start() {
     ) {
       throw new Error('同花顺热榜数据不可用');
     }
-    $('#strategy-state').textContent = '擒龙 + 猎鹰 · 生产审计';
+    $('#strategy-state').textContent = `${DATA.system_profile?.strategy === 'falcon' ? '猎鹰' : '擒龙'} · 生产审计`;
     $('#strategy-state').className = 'status ready';
     $('#generated-at').textContent = dateTime(DATA.generated_at);
-    renderCandidates();
-    renderCoreResearch();
-    renderBacktestAudit();
+    if (DATA.system_profile?.strategy === 'qinlong') renderCandidates();
+    if (DATA.system_profile?.strategy === 'falcon') {
+      renderCoreResearch();
+      renderBacktestAudit();
+    }
     refreshReviewDates(Boolean(LIVE_DATA));
     initHotRank();
     bind();
-    loadHotHistory();
+    if (DATA.system_profile?.strategy === 'falcon') loadHotHistory();
     if (location.hash === '#falcon-history') {
       setActiveView($('.view-tabs [data-view="core-research"]'));
     }
     if (location.hash === '#falcon-blocked') {
       setActiveView($('.view-tabs [data-view="blocked-history"]'));
     }
-    if (LOCAL_CONTROL_MODE) {
+    if (LOCAL_CONTROL_MODE && DATA.system_profile?.strategy === 'qinlong') {
+      loadOperations();
       loadMaintenance();
       loadPaperState();
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          clearTimeout(operationsTimer);
+          clearTimeout(paperTimer);
+        } else {
+          loadOperations();
+          loadPaperState();
+        }
+      });
     }
   } catch (error) {
     $('#strategy-state').textContent = `读取失败：${error.message}`;
@@ -3204,6 +3209,7 @@ function renderLive(payload) {
 }
 
 async function loadLive() {
+  if (DATA?.system_profile?.strategy !== 'qinlong') return;
   clearTimeout(liveTimer);
   if (liveInFlight) {
     scheduleLive();
@@ -3239,5 +3245,6 @@ function initLive() {
   });
 }
 
-start();
-initLive();
+start().then(() => {
+  if (DATA?.system_profile?.strategy === 'qinlong') initLive();
+});
