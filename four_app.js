@@ -89,8 +89,9 @@ function selectionReturnCell(r) {
 function selectionRiskCell(r) {
   if (r.strategy_id!=="xunjiao") return "";
   const risk = r.risk_display;
-  if (!risk) return `<div class="selection-risk-warning">风险资料待核验</div>`;
-  const labels = risk.labels || [];
+  if (!risk) return "";
+  const labels = (risk.labels || []).filter(label =>
+    !["风险资料未完整核验","风险资料待核验","监管风险资料待核验"].includes(label));
   return labels.length?`<div class="selection-risk-warning">${labels.map(label=>esc(label)).join("<br>")}</div>`:"";
 }
 function selectionReturnSummary(rows) {
