@@ -49,7 +49,7 @@ function fundsOverview() {
 function overview() {
   return `<div class="notice ${system.runtime?.status==="running"?"":"warn"}">四合一总服务：${system.runtime?.status==="running"?"运行中":"心跳未确认"} · 四策略统一运行 · 选股后继续评估</div><div class="grid">${Object.values(system.strategies).map(row=>`<article class="card"><h2>${esc(row.name)}</h2>${badge(row)}
     <div class="meta">${esc(row.window)}</div><div class="meta">${esc(row.evidence.trade_date || "暂无交易日")} · ${esc(evidenceText[row.evidence.status])}</div>
-    <button class="action" data-open="${esc(row.id)}">查看候选与交易 →</button></article>`).join("")}</div>
+    <button class="action" data-open="${esc(row.id)}">查看推荐与交易 →</button></article>`).join("")}</div>
     <h2 class="section-title">资金与持仓</h2>${fundsOverview()}`;
 }
 function table(headers, rows, empty) {
@@ -57,14 +57,19 @@ function table(headers, rows, empty) {
 }
 function detail(id) {
   const row = system.strategies[id], e = row.evidence;
-  const candidates = row.candidates.map(c=>[esc(c.name),esc(c.code),esc(c.sector_name || c.candidate_tier || c.label),money(c.selection_ask1 ?? c.price ?? c.reference_price),pct(c.target_position),esc(c.recommendation_status || "观察候选")]);
-  const trades = [...row.trades].reverse().map(t=>[esc(t.name || t.code),esc(t.code),esc(t.status==="closed"?"已平仓":t.status==="open"?"持仓":t.status),esc(time(t.entry_at)),money(t.entry_price),esc(t.quantity),esc(time(t.exit_at)),gain(t.net_profit,money)]);
+  const recommended = row.recommendations || [];
+  const candidates = recommended.map(c=>[esc(c.name),esc(c.code),esc(time(c.pushed_at)),
+    c.buy_point_return==null?"待确认":`${gain(c.buy_point_return)}<br><span class="meta">${esc(time(c.buy_point_at))} · 分钟核验</span>`,
+    `${gain(c.buy_after_return)}<br><span class="meta">${esc(c.return_label)}</span>`,
+    `${esc(c.status)}${(c.risk_labels||[]).length?`<div class="selection-risk-warning">${c.risk_labels.map(esc).join("<br>")}</div>`:""}`]);
+  const trades = [...row.trades].reverse().map(t=>[esc(t.name || "名称待确认"),esc(t.code),esc(t.status==="closed"?"已平仓":t.status==="open"?"持仓":t.status),esc(time(t.entry_at)),money(t.entry_price),esc(t.quantity),esc(time(t.exit_at)),gain(t.net_profit,money)]);
   return `<div class="card detail-top"><div><h2>${esc(row.name)}策略</h2><span class="meta">${esc(row.window)} · ${row.mode==="manual_observation"?"人工判断":"模拟执行"}</span></div><div>${badge(row)}<p class="meta">${esc(evidenceText[e.status])}<br>${esc(e.trade_date || "暂无证据")} · ${esc(time(e.as_of))}</p></div></div>
     ${e.reason?`<div class="notice warn">证据状态：${esc(e.reason)}</div>`:""}
     ${id==="zhulang"?`<div class="notice ${row.gate_allowed?"":"warn"}">${row.gate_allowed?"上游无正式信号，以下形态仅供人工观察。":"兜底门禁未通过，候选清单不开放。"} ${esc(statusText[row.status] || row.status || "")}</div>`:""}
     ${(row.run_receipts||[]).length?`<h3 class="section-title">本日运行回执</h3>${table(["时段","评估结果","说明"],row.run_receipts.map(r=>[esc(r.slot),esc(statusText[r.status]||r.status),esc(r.reason)]),"等待回执")}`:""}
-    <h3 class="section-title">候选清单 <small class="meta">(${row.candidates.length}) · 观察候选不等于正式买入</small></h3>
-    ${table(["名称","代码","来源 / 分层","参考价格","目标仓位","候选状态"],candidates,e.status==="invalid"?"最新证据无效，停止展示信号":"当前没有可展示的候选")}
+    <h3 class="section-title">推荐清单 <small class="meta">(${recommended.length}) · ${esc(row.recommendation_day)}${system.trading_today?" · 当日实际推送":" · 最近交易日实际推送"}</small></h3>
+    <p class="meta">${id==="xunjiao"?"寻蛟全量推送，观察或买入由您判断；具体风险显示在状态下方。":"仅展示已成功推送的买点；未出现买点的观察池不展示。"} 买点涨跌幅须在推送后盘中触及；未实际买入的收益标注独立回放，浮动收益不代表已卖出。</p>
+    ${table(["名称","代码","推送时间","当天买点涨跌幅","买入后收益","状态"],candidates,"本交易日暂无符合条件的实际推送")}
     <h3 class="section-title">交易记录 <small class="meta">(${row.trades.length})</small></h3>
     ${table(["名称","代码","状态","买入时间","买入价","股数","卖出时间","净利润 / 元"],trades,id==="zhulang"?"逐狼仅供人工观察，不自动产生交易":"暂无归属于此策略的交易")}
     <p class="meta">${e.freshness==="historical"?"历史记录，不能作为当前交易日信号。":"证据按北京时间校验。"}</p>`;
