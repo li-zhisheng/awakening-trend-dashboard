@@ -77,14 +77,20 @@ const inheritanceText = {
   insufficient_cash:"可用资金不足",slots_occupied:"槽位已占用",higher_priority_selection:"高优先级策略已有选股",
   limit_up_unconfirmed:"涨停成交未确认",st_blocked:"ST门禁拦截"
 };
+const productionStatus = row => row.buy_at
+  ? row.sell_at ? "生产模拟 · 已平仓" : "生产模拟 · 持仓"
+  : row.formal_signal ? "正式选股 · 未成交" : "生产观察候选";
 const reviewOptions = (values, selected) => values.map(([v,label])=>`<option value="${esc(v)}" ${v===selected?"selected":""}>${esc(label)}</option>`).join("");
 function sharedPriorityView() {
   const audit = review.shared_priority;
   if (!audit) return `<div class="notice warn">完整历史复核数据尚未同步，请刷新数据。</div>`;
   const period = audit.periods.all, summary = period.summary;
+  const productionRows = (review.rows || []).filter(r =>
+    r.record_kind==="production" && r.day>period.through_day);
+  const stockRows = [...period.rows, ...productionRows];
   const compact = value => value.replaceAll("-","");
   const from = compact(reviewFrom), through = compact(reviewThrough), search = reviewSearch.trim().toLowerCase();
-  const rows = period.rows.filter(r=>(!from || r.day>=from) && (!through || r.day<=through)
+  const rows = stockRows.filter(r=>(!from || r.day>=from) && (!through || r.day<=through)
     && (reviewStrategy==="all" || r.strategy_id===reviewStrategy)
     && (!search || `${r.name} ${r.code} ${r.strategy_name}`.toLowerCase().includes(search)));
   const pages = Math.max(1,Math.ceil(rows.length/60));
@@ -94,9 +100,9 @@ function sharedPriorityView() {
   const points = values.map((v,i)=>`${20+i*960/Math.max(1,values.length-1)},${150-(v-low)*125/Math.max(.001,high-low)}`).join(" ");
   const baseline = review.baseline;
   const originalReturn = baseline?.final_return;
-  return `<div class="card"><h2>完整历史 · 共享资金复核</h2><p>寻蛟第一 → 猎鹰第二 → 擒龙第三；逐狼14:30兜底，本次不计收益。</p>
+  return `<div class="card"><h2>历史复盘</h2><p>寻蛟第一 → 猎鹰第二 → 擒龙第三；逐狼14:30兜底，本次不计收益。</p>
     <div class="review-filters">
-      <label>记录口径<select id="review-scope">${reviewOptions([["shared","已复核共享资金历史"],["production","生产模拟记录"],["historical","旧历史参考"]],reviewScope)}</select></label>
+      <label>记录口径<select id="review-scope">${reviewOptions([["shared","历史回放与最新记录"],["production","生产模拟记录"],["historical","旧历史参考"]],reviewScope)}</select></label>
     </div></div>
     <div class="accounts review-kpis">
       <div class="card"><span class="meta">共享资金累计收益率</span><h2>${gain(summary.final_return)}</h2><p>${esc(period.from_day)}—${esc(period.through_day)} · 历史回放</p></div>
@@ -112,12 +118,14 @@ function sharedPriorityView() {
       <label>开始日期<input id="review-from" type="date" value="${esc(reviewFrom)}"></label>
       <label>结束日期<input id="review-through" type="date" value="${esc(reviewThrough)}"></label>
       <label>股票搜索<input id="review-search" type="search" placeholder="股票名称或代码" value="${esc(reviewSearch)}"></label>
-    </div><p class="meta">${rows.length}条选股记录；日期和策略筛选仅改变名单，顶部收益固定为2025-09-24至2026-12-15的组合统计。${from && through && from>through?" 开始日期晚于结束日期，请调整。":""}</p></div>
-    ${table(["日期","策略","股票 / 代码","信号时间","模拟买入时间 / 价格","模拟卖出时间 / 价格","已平仓净收益","资金衔接结果"],shown.map(r=>[
-      esc(r.day),`<span class="tag good">${esc(r.strategy_name)}</span>`,`${esc(r.name)}<br><span class="meta">${esc(r.code)}</span>`,
+    </div><p class="meta">${rows.length}条选股记录；列表持续展示后续生产模拟选股与交易，顶部收益固定为2025-09-24至2026-12-15的历史回放，后续记录不计入该收益。日期和策略筛选仅改变名单。${from && through && from>through?" 开始日期晚于结束日期，请调整。":""}</p></div>
+    ${table(["日期","策略","股票 / 代码","信号时间","模拟买入时间 / 价格","模拟卖出时间 / 价格","已平仓净收益","资金衔接 / 交易状态"],shown.map(r=>[
+      `${esc(r.day)}<br><span class="meta">${r.record_kind==="production"?"生产模拟":"历史回放"}</span>`,`<span class="tag good">${esc(r.strategy_name)}</span>`,`${esc(r.name)}<br><span class="meta">${esc(r.code)}</span>`,
       esc(time(r.signal_at)),r.buy_at?`${esc(time(r.buy_at))}<br>${money(r.buy_price)}`:"未成交",
       r.sell_at?`${esc(time(r.sell_at))}<br>${money(r.sell_price)}`:r.inheritance_status==="marked_open"?"期末持仓":"—",
-      gain(r.net_return),`${esc(inheritanceText[r.inheritance_status] || r.inheritance_status)}${r.inheritance_reason?`<br><span class="meta">${esc(r.inheritance_reason)}</span>`:""}`
+      gain(r.net_return),r.record_kind==="production"
+        ? `${esc(productionStatus(r))}<br><span class="meta">不计入本次历史回放</span>`
+        : `${esc(inheritanceText[r.inheritance_status] || r.inheritance_status)}${r.inheritance_reason?`<br><span class="meta">${esc(r.inheritance_reason)}</span>`:""}`
     ]),"当前策略和日期范围没有选股记录；证据缺失不能判为无选股")}
     <div class="review-pagination"><button id="review-prev-page" ${reviewPage===0?"disabled":""}>上一页</button><span class="meta">${reviewPage+1} / ${pages}</span><button id="review-next-page" ${reviewPage>=pages-1?"disabled":""}>下一页</button></div>`;
 }
