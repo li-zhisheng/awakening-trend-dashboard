@@ -10,6 +10,11 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const money = value => typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2}) : "不可用";
 const pct = value => typeof value === "number" && Number.isFinite(value) ? `${(value*100).toFixed(2)}%` : "—";
+const gain = (value, format=pct) => {
+  const valid = typeof value === "number" && Number.isFinite(value);
+  const tone = !valid || value===0 ? "neutral" : value>0 ? "positive" : "negative";
+  return `<span class="return-value ${tone}">${valid && value>0?"+":""}${format(value)}</span>`;
+};
 const time = value => value ? String(value).replace("T"," ").replace(/\+\d\d:\d\d$/,"").slice(0,19) : "—";
 const evidenceText = {verified:"签名已核验",local_unsigned:"本机账本 / 未签名",missing:"证据缺失",invalid:"证据无效"};
 const statusText = {
@@ -53,7 +58,7 @@ function table(headers, rows, empty) {
 function detail(id) {
   const row = system.strategies[id], e = row.evidence;
   const candidates = row.candidates.map(c=>[esc(c.name),esc(c.code),esc(c.sector_name || c.candidate_tier || c.label),money(c.selection_ask1 ?? c.price ?? c.reference_price),pct(c.target_position),esc(c.recommendation_status || "观察候选")]);
-  const trades = [...row.trades].reverse().map(t=>[esc(t.name || t.code),esc(t.code),esc(t.status==="closed"?"已平仓":t.status==="open"?"持仓":t.status),esc(time(t.entry_at)),money(t.entry_price),esc(t.quantity),esc(time(t.exit_at)),money(t.net_profit)]);
+  const trades = [...row.trades].reverse().map(t=>[esc(t.name || t.code),esc(t.code),esc(t.status==="closed"?"已平仓":t.status==="open"?"持仓":t.status),esc(time(t.entry_at)),money(t.entry_price),esc(t.quantity),esc(time(t.exit_at)),gain(t.net_profit,money)]);
   return `<div class="card detail-top"><div><h2>${esc(row.name)}策略</h2><span class="meta">${esc(row.window)} · ${row.mode==="manual_observation"?"人工判断":"模拟执行"}</span></div><div>${badge(row)}<p class="meta">${esc(evidenceText[e.status])}<br>${esc(e.trade_date || "暂无证据")} · ${esc(time(e.as_of))}</p></div></div>
     ${e.reason?`<div class="notice warn">证据状态：${esc(e.reason)}</div>`:""}
     ${id==="zhulang"?`<div class="notice ${row.gate_allowed?"":"warn"}">${row.gate_allowed?"上游无正式信号，以下形态仅供人工观察。":"兜底门禁未通过，候选清单不开放。"} ${esc(statusText[row.status] || row.status || "")}</div>`:""}
@@ -94,11 +99,11 @@ function sharedPriorityView() {
       <label>记录口径<select id="review-scope">${reviewOptions([["shared","已复核共享资金历史"],["production","生产模拟记录"],["historical","旧历史参考"]],reviewScope)}</select></label>
     </div></div>
     <div class="accounts review-kpis">
-      <div class="card"><span class="meta">共享资金累计收益率</span><h2>${pct(summary.final_return)}</h2><p>${esc(period.from_day)}—${esc(period.through_day)} · 历史回放</p></div>
+      <div class="card"><span class="meta">共享资金累计收益率</span><h2>${gain(summary.final_return)}</h2><p>${esc(period.from_day)}—${esc(period.through_day)} · 历史回放</p></div>
       <div class="card"><span class="meta">最大回撤 · 日终市值</span><h2>${pct(summary.max_drawdown)}</h2><p>包含持仓浮亏，不含盘中回撤</p></div>
       <div class="card"><span class="meta">期末权益 / 元</span><h2>${money(summary.ending_equity)}</h2><p>初始10万元 · ${summary.included_trades}笔买入 · ${summary.open_positions}笔期末持仓</p></div>
     </div>
-    <div class="notice">${esc(audit.basis)}${baseline?` 原策略同截止日签名账本收益 ${pct(originalReturn)}，275笔原交易投入与利润已复现；两者执行规则不同。`:""}</div>
+    <div class="notice">${esc(audit.basis)}${baseline?` 原策略同截止日签名账本收益 ${gain(originalReturn)}，275笔原交易投入与利润已复现；两者执行规则不同。`:""}</div>
     ${(audit.warnings||[]).map(w=>`<div class="notice warn">${esc(w)}</div>`).join("")}
     <div class="card review-curve"><span class="meta">日终市值净值 · 初始1</span>
       <svg viewBox="0 0 1000 180" role="img" aria-label="共享资金日终净值曲线"><polyline points="${points}" fill="none" stroke="#78d8c7" stroke-width="2"/></svg></div>
@@ -112,7 +117,7 @@ function sharedPriorityView() {
       esc(r.day),`<span class="tag good">${esc(r.strategy_name)}</span>`,`${esc(r.name)}<br><span class="meta">${esc(r.code)}</span>`,
       esc(time(r.signal_at)),r.buy_at?`${esc(time(r.buy_at))}<br>${money(r.buy_price)}`:"未成交",
       r.sell_at?`${esc(time(r.sell_at))}<br>${money(r.sell_price)}`:r.inheritance_status==="marked_open"?"期末持仓":"—",
-      pct(r.net_return),`${esc(inheritanceText[r.inheritance_status] || r.inheritance_status)}${r.inheritance_reason?`<br><span class="meta">${esc(r.inheritance_reason)}</span>`:""}`
+      gain(r.net_return),`${esc(inheritanceText[r.inheritance_status] || r.inheritance_status)}${r.inheritance_reason?`<br><span class="meta">${esc(r.inheritance_reason)}</span>`:""}`
     ]),"当前策略和日期范围没有选股记录；证据缺失不能判为无选股")}
     <div class="review-pagination"><button id="review-prev-page" ${reviewPage===0?"disabled":""}>上一页</button><span class="meta">${reviewPage+1} / ${pages}</span><button id="review-next-page" ${reviewPage>=pages-1?"disabled":""}>下一页</button></div>`;
 }
@@ -141,11 +146,11 @@ function reviewView() {
       <label>查看日期<select id="review-day">${options([["all","全部日期"],...days.map(d=>[d,`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`])],reviewDay)}</select></label>
       <label>查看策略<select id="review-strategy">${options([["all","全部策略"],...review.strategies.map(s=>[s.id,s.name])],reviewStrategy)}</select></label>
     </div></div>
-    ${baseline?`<div class="notice">原策略比较区间 ${esc(baseline.from_day)}—${esc(baseline.through_day)}；${baseline.included_trades}笔实际交易，含${baseline.formal_trades}笔板块、${baseline.hot_trades}笔热榜。此前截至${esc(baseline.previous_through_day)}收益${pct(baseline.previous_return)}；延长区间新增利润${money(baseline.extension_profit)}元。</div>
-      <div class="accounts review-kpis"><div class="card"><span class="meta">原热榜＋板块 · 签名账本收益</span><h2>${pct(baseline.final_return)}</h2><p>逐笔利润与投入已复现 · 期末${money(baseline.ending_equity)}元</p></div><div class="card"><span class="meta">原策略最大回撤 · 原审计口径</span><h2>${pct(baseline.max_drawdown)}</h2><p>统一平仓结算口径 ${pct(baseline.settlement_drawdown)}</p></div></div>
-      <div class="notice">原账本包含${baseline.original_overlapping_entries}笔持仓同股追加买入。按本页“同股不重复投入”规则回放，未加擒龙收益为${pct(baseline.without_qinlong_return)}，平仓结算回撤${pct(baseline.without_qinlong_drawdown)}；下方再加入擒龙争用剩余现金。新增策略不会自动叠加收益。</div>`:""}
+    ${baseline?`<div class="notice">原策略比较区间 ${esc(baseline.from_day)}—${esc(baseline.through_day)}；${baseline.included_trades}笔实际交易，含${baseline.formal_trades}笔板块、${baseline.hot_trades}笔热榜。此前截至${esc(baseline.previous_through_day)}收益${gain(baseline.previous_return)}；延长区间新增利润${gain(baseline.extension_profit,money)}元。</div>
+      <div class="accounts review-kpis"><div class="card"><span class="meta">原热榜＋板块 · 签名账本收益</span><h2>${gain(baseline.final_return)}</h2><p>逐笔利润与投入已复现 · 期末${money(baseline.ending_equity)}元</p></div><div class="card"><span class="meta">原策略最大回撤 · 原审计口径</span><h2>${pct(baseline.max_drawdown)}</h2><p>统一平仓结算口径 ${pct(baseline.settlement_drawdown)}</p></div></div>
+      <div class="notice">原账本包含${baseline.original_overlapping_entries}笔持仓同股追加买入。按本页“同股不重复投入”规则回放，未加擒龙收益为${gain(baseline.without_qinlong_return)}，平仓结算回撤${pct(baseline.without_qinlong_drawdown)}；下方再加入擒龙争用剩余现金。新增策略不会自动叠加收益。</div>`:""}
     <div class="accounts review-kpis">
-      <div class="card"><span class="meta">三策略顺位模型收益率 · 所选区间</span><h2>${summary.status==="complete"?pct(summary.final_return):"待确认"}</h2><p>已确认结算收益 ${pct(summary.confirmed_settlement_return)}</p></div>
+      <div class="card"><span class="meta">三策略顺位模型收益率 · 所选区间</span><h2>${summary.status==="complete"?gain(summary.final_return):"待确认"}</h2><p>已确认结算收益 ${gain(summary.confirmed_settlement_return)}</p></div>
       <div class="card"><span class="meta">最大回撤 · 平仓结算口径</span><h2>${summary.status==="complete"?pct(summary.max_drawdown):"待确认"}</h2><p>已确认结算回撤 ${pct(summary.confirmed_settlement_drawdown)} · ${summary.unresolved_positions}笔未确认</p></div>
     </div>
     <div class="notice ${summary.status==="complete"?"":"warn"}">${esc(review.basis)}</div>
@@ -156,7 +161,7 @@ function reviewView() {
     <h3 class="section-title">历史个股 · ${rows.length}条</h3>
     ${table(["日期","策略","股票 / 代码","记录性质","信号时间","买入时间 / 价格","卖出时间 / 价格","个股净收益","顺位结果"],
       shown.map(r=>[esc(r.day),`<span class="tag good">${esc(r.strategy_name)}</span>`,`${esc(r.name || r.code)}<br><span class="meta">${esc(r.code)}</span>`,r.record_kind==="production"?"生产模拟":"历史回测",
-      esc(time(r.signal_at)),`${esc(time(r.buy_at))}<br>${!r.buy_at?"参考价 ":""}${money(r.buy_price)}`,`${esc(time(r.sell_at))}<br>${money(r.sell_price)}`,pct(r.net_return),
+      esc(time(r.signal_at)),`${esc(time(r.buy_at))}<br>${!r.buy_at?"参考价 ":""}${money(r.buy_price)}`,`${esc(time(r.sell_at))}<br>${money(r.sell_price)}`,gain(r.net_return),
       `${esc(inheritanceText[r.inheritance_status] || r.inheritance_status)}${r.inherited_from?`<br><span class="meta">原策略：${esc(r.inherited_from)}</span>`:""}${r.inheritance_reason?`<br><span class="meta">${esc(r.inheritance_reason)}</span>`:""}${!r.formal_signal?`<br><span class='meta'>${r.reference_filled===false?"历史入选 · 原未成交":"尚非买入建议"}</span>`:""}`]),"当前日期或策略没有历史记录；证据缺失不能判为无选股")}
     <div class="review-pagination"><button id="review-prev-page" ${reviewPage===0?"disabled":""}>上一页</button><span class="meta">${reviewPage+1} / ${pages}</span><button id="review-next-page" ${reviewPage>=pages-1?"disabled":""}>下一页</button></div>`;
 }
