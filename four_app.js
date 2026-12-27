@@ -38,12 +38,12 @@ function fundsOverview() {
   const positions = Object.values(system.strategies).flatMap(row=>row.trades || []).filter(t=>t.status==="open");
   return `<div class="card"><h2>资金概况</h2>
     <div class="balances"><div><small>生产模拟权益合计 / 元</small><strong>${money(equity)}</strong></div><div><small>持仓笔数</small><strong>${complete?positions.length:"不可用"}</strong></div></div>
-    <p>按现有模拟账本汇总权益；可用于买入的资金以执行时核验为准。历史共享资金收益请查看历史复盘。</p>
+    <p>四策略统一运行，交易记录按策略归属留存。可用于买入的资金以执行时核验为准；历史收益请查看历史复盘。</p>
     ${!complete?`<p>部分账本数据不可用，暂不展示完整汇总。</p>`:""}</div>`;
 }
 function overview() {
-  return `<div class="notice ${system.runtime?.status==="running"?"":"warn"}">四合一总服务：${system.runtime?.status==="running"?"运行中":"心跳未确认"} · 独立策略调度已合并 · 选股后继续评估</div><div class="grid">${Object.values(system.strategies).map(row=>`<article class="card"><p class="eyebrow">${esc(row.id.toUpperCase())}</p><h2>${esc(row.name)}</h2>${badge(row)}
-    <p>${esc(row.description)}</p><div class="meta">${esc(row.window)}</div><div class="meta">${esc(row.evidence.trade_date || "暂无交易日")} · ${esc(evidenceText[row.evidence.status])}</div>
+  return `<div class="notice ${system.runtime?.status==="running"?"":"warn"}">四合一总服务：${system.runtime?.status==="running"?"运行中":"心跳未确认"} · 四策略统一运行 · 选股后继续评估</div><div class="grid">${Object.values(system.strategies).map(row=>`<article class="card"><h2>${esc(row.name)}</h2>${badge(row)}
+    <div class="meta">${esc(row.window)}</div><div class="meta">${esc(row.evidence.trade_date || "暂无交易日")} · ${esc(evidenceText[row.evidence.status])}</div>
     <button class="action" data-open="${esc(row.id)}">查看候选与交易 →</button></article>`).join("")}</div>
     <h2 class="section-title">资金与持仓</h2>${fundsOverview()}`;
 }
@@ -54,7 +54,7 @@ function detail(id) {
   const row = system.strategies[id], e = row.evidence;
   const candidates = row.candidates.map(c=>[esc(c.name),esc(c.code),esc(c.sector_name || c.candidate_tier || c.label),money(c.selection_ask1 ?? c.price ?? c.reference_price),pct(c.target_position),esc(c.recommendation_status || "观察候选")]);
   const trades = [...row.trades].reverse().map(t=>[esc(t.name || t.code),esc(t.code),esc(t.status==="closed"?"已平仓":t.status==="open"?"持仓":t.status),esc(time(t.entry_at)),money(t.entry_price),esc(t.quantity),esc(time(t.exit_at)),money(t.net_profit)]);
-  return `<div class="card detail-top"><div><p class="eyebrow">${esc(id.toUpperCase())}</p><h2>${esc(row.name)}策略</h2><p>${esc(row.description)}</p><span class="meta">${esc(row.window)} · ${row.mode==="manual_observation"?"人工判断":"模拟执行"}</span></div><div>${badge(row)}<p class="meta">${esc(evidenceText[e.status])}<br>${esc(e.trade_date || "暂无证据")} · ${esc(time(e.as_of))}</p></div></div>
+  return `<div class="card detail-top"><div><h2>${esc(row.name)}策略</h2><span class="meta">${esc(row.window)} · ${row.mode==="manual_observation"?"人工判断":"模拟执行"}</span></div><div>${badge(row)}<p class="meta">${esc(evidenceText[e.status])}<br>${esc(e.trade_date || "暂无证据")} · ${esc(time(e.as_of))}</p></div></div>
     ${e.reason?`<div class="notice warn">证据状态：${esc(e.reason)}</div>`:""}
     ${id==="zhulang"?`<div class="notice ${row.gate_allowed?"":"warn"}">${row.gate_allowed?"上游无正式信号，以下形态仅供人工观察。":"兜底门禁未通过，候选清单不开放。"} ${esc(statusText[row.status] || row.status || "")}</div>`:""}
     ${(row.run_receipts||[]).length?`<h3 class="section-title">本日运行回执</h3>${table(["时段","评估结果","说明"],row.run_receipts.map(r=>[esc(r.slot),esc(statusText[r.status]||r.status),esc(r.reason)]),"等待回执")}`:""}
@@ -76,7 +76,7 @@ const reviewOptions = (values, selected) => values.map(([v,label])=>`<option val
 function sharedPriorityView() {
   const audit = review.shared_priority;
   if (!audit) return `<div class="notice warn">完整历史复核数据尚未同步，请刷新数据。</div>`;
-  const period = audit.periods[reviewYear] || audit.periods.all, summary = period.summary;
+  const period = audit.periods.all, summary = period.summary;
   const compact = value => value.replaceAll("-","");
   const from = compact(reviewFrom), through = compact(reviewThrough), search = reviewSearch.trim().toLowerCase();
   const rows = period.rows.filter(r=>(!from || r.day>=from) && (!through || r.day<=through)
@@ -88,11 +88,10 @@ function sharedPriorityView() {
   const values = summary.curve.map(p=>p.equity), low=Math.min(1,...values), high=Math.max(1,...values);
   const points = values.map((v,i)=>`${20+i*960/Math.max(1,values.length-1)},${150-(v-low)*125/Math.max(.001,high-low)}`).join(" ");
   const baseline = review.baseline;
-  const originalReturn = period.through_day==="20261209" ? baseline?.previous_return : baseline?.final_return;
+  const originalReturn = baseline?.final_return;
   return `<div class="card"><h2>完整历史 · 共享资金复核</h2><p>寻蛟第一 → 猎鹰第二 → 擒龙第三；逐狼14:30兜底，本次不计收益。</p>
     <div class="review-filters">
       <label>记录口径<select id="review-scope">${reviewOptions([["shared","已复核共享资金历史"],["production","生产模拟记录"],["historical","旧历史参考"]],reviewScope)}</select></label>
-      <label>收益统计区间<select id="review-year">${reviewOptions([["all","2025-09-24 至 2026-12-15"],["1209","2025-09-24 至 2026-12-09"]],reviewYear)}</select></label>
     </div></div>
     <div class="accounts review-kpis">
       <div class="card"><span class="meta">共享资金累计收益率</span><h2>${pct(summary.final_return)}</h2><p>${esc(period.from_day)}—${esc(period.through_day)} · 历史回放</p></div>
@@ -108,7 +107,7 @@ function sharedPriorityView() {
       <label>开始日期<input id="review-from" type="date" value="${esc(reviewFrom)}"></label>
       <label>结束日期<input id="review-through" type="date" value="${esc(reviewThrough)}"></label>
       <label>股票搜索<input id="review-search" type="search" placeholder="股票名称或代码" value="${esc(reviewSearch)}"></label>
-    </div><p class="meta">${rows.length}条选股记录；日期和策略筛选仅改变名单，顶部收益仍为所选组合统计区间。${from && through && from>through?" 开始日期晚于结束日期，请调整。":""}</p></div>
+    </div><p class="meta">${rows.length}条选股记录；日期和策略筛选仅改变名单，顶部收益固定为2025-09-24至2026-12-15的组合统计。${from && through && from>through?" 开始日期晚于结束日期，请调整。":""}</p></div>
     ${table(["日期","策略","股票 / 代码","信号时间","模拟买入时间 / 价格","模拟卖出时间 / 价格","已平仓净收益","资金衔接结果"],shown.map(r=>[
       esc(r.day),`<span class="tag good">${esc(r.strategy_name)}</span>`,`${esc(r.name)}<br><span class="meta">${esc(r.code)}</span>`,
       esc(time(r.signal_at)),r.buy_at?`${esc(time(r.buy_at))}<br>${money(r.buy_price)}`:"未成交",
