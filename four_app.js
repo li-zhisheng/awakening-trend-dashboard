@@ -81,6 +81,21 @@ const productionStatus = row => row.buy_at
   ? row.sell_at ? "生产模拟 · 已平仓" : "生产模拟 · 持仓"
   : row.formal_signal ? "正式选股 · 未成交" : "生产观察候选";
 const reviewOptions = (values, selected) => values.map(([v,label])=>`<option value="${esc(v)}" ${v===selected?"selected":""}>${esc(label)}</option>`).join("");
+function selectionReturnCell(r) {
+  const result = r.strategy_return;
+  if (!result) return gain(r.net_return);
+  return `${gain(result.net_return)}<br><span class="meta">${esc(result.label)}${result.estimated?" · 估算":""}</span>${result.net_return==null&&result.reason?`<br><span class="meta">${esc(result.reason)}</span>`:""}`;
+}
+function selectionReturnSummary(rows) {
+  return `<div class="accounts selection-return-summary">${["xunjiao","falcon","qinlong"].filter(s=>reviewStrategy==="all"||s===reviewStrategy).map(s=>{
+    const selected=rows.filter(r=>r.strategy_id===s);
+    const closed=selected.map(r=>r.strategy_return).filter(r=>r?.status==="closed"&&r.net_return!=null);
+    const average=closed.length?closed.reduce((sum,r)=>sum+r.net_return,0)/closed.length:null;
+    const wins=closed.length?closed.filter(r=>r.net_return>0).length/closed.length:null;
+    const name={xunjiao:"寻蛟",falcon:"猎鹰",qinlong:"擒龙"}[s];
+    return `<div class="card"><span class="meta">${name} · 已结算个股平均净收益</span><h2>${gain(average)}</h2><p>${selected.length}条选股 · ${closed.length}条已结算 · 胜率${pct(wins)}</p><p class="meta">按当前名单筛选；每只独立计算，不受账户是否买入影响，非账户累计收益。</p></div>`;
+  }).join("")}</div>`;
+}
 function sharedPriorityView() {
   const audit = review.shared_priority;
   if (!audit) return `<div class="notice warn">完整历史复核数据尚未同步，请刷新数据。</div>`;
@@ -122,11 +137,14 @@ function sharedPriorityView() {
     </div><p class="meta">${rows.length}条选股记录；${catalogue?`最近300个交易日 ${esc(catalogue.from_day)}—${esc(catalogue.through_day)}，包含正式、观察及未成交候选。`:""}顶部收益固定为2025-09-24至2026-12-15的历史回放，日期和策略筛选仅改变名单。${from && through && from>through?" 开始日期晚于结束日期，请调整。":""}</p>
     ${catalogue?`<p class="meta">${Object.values(catalogue.summary).map(s=>`${esc(s.name)} ${s.rows}条，最新选股${esc(s.latest_selection_day || "待核验")}；${s.complete_days}/300日完整核验`).join(" · ")}</p>
     <div class="notice warn">历史热榜候选采用日榜回放。猎鹰历史缺少完整盘中输入的日期标为未完整核验，不能视作当日无选股。观察候选尚非买入建议。</div>`:""}</div>
-    ${table(["日期","策略","股票 / 代码","信号时间","模拟买入时间 / 价格","模拟卖出时间 / 价格","已平仓净收益","资金衔接 / 交易状态"],shown.map(r=>[
+    ${catalogue?.return_summary?selectionReturnSummary(rows):""}
+    <div class="notice">逐股收益按所属策略独立核算；未成交也计算。策略尚未触发买点时显示选股观察涨跌；未退出显示浮动收益，缺失依据明确标为待核验。</div>
+    ${table(["日期","策略","股票 / 代码","信号时间","策略入场时间 / 价格","策略退出时间 / 价格","策略口径收益","选股观察涨跌","实际交易 / 选股状态"],shown.map(r=>[
       `${esc(r.day)}<br><span class="meta">${r.record_kind==="production"?"生产模拟":"历史回放"}</span>`,`<span class="tag good">${esc(r.strategy_name)}</span>`,`${esc(r.name)}<br><span class="meta">${esc(r.code)}</span>`,
-      esc(time(r.signal_at)),r.buy_at?`${esc(time(r.buy_at))}<br>${money(r.buy_price)}`:"未成交",
-      r.sell_at?`${esc(time(r.sell_at))}<br>${money(r.sell_price)}`:r.inheritance_status==="marked_open"?"期末持仓":"—",
-      gain(r.net_return), `${esc(r.selection_label || (r.record_kind==="production"?productionStatus(r):inheritanceText[r.inheritance_status] || r.inheritance_status || "历史候选"))}${r.inheritance_reason?`<br><span class="meta">${esc(r.inheritance_reason)}</span>`:""}`
+      esc(time(r.signal_at)),r.strategy_return?.buy_at?`${esc(time(r.strategy_return.buy_at))}<br>${money(r.strategy_return.buy_price)}<br><span class="meta">独立策略核算</span>`:r.buy_at?`${esc(time(r.buy_at))}<br>${money(r.buy_price)}`:"未触发 / 待核验",
+      r.strategy_return?.sell_at?`${esc(time(r.strategy_return.sell_at))}<br>${money(r.strategy_return.sell_price)}`:r.strategy_return?.status==="open"?"未退出":r.sell_at?`${esc(time(r.sell_at))}<br>${money(r.sell_price)}`:"—",
+      selectionReturnCell(r),r.observation_return?`${gain(r.observation_return.net_return)}<br><span class="meta">参考价至收盘 · 非成交收益</span>`:"—",
+      `${esc(r.selection_label || (r.record_kind==="production"?productionStatus(r):inheritanceText[r.inheritance_status] || r.inheritance_status || "历史候选"))}${!r.buy_at?"<br><span class=\"meta\">实际未成交</span>":""}`
     ]),"当前策略和日期范围没有选股记录；证据缺失不能判为无选股")}
     <div class="review-pagination"><button id="review-prev-page" ${reviewPage===0?"disabled":""}>上一页</button><span class="meta">${reviewPage+1} / ${pages}</span><button id="review-next-page" ${reviewPage>=pages-1?"disabled":""}>下一页</button></div>`;
 }
