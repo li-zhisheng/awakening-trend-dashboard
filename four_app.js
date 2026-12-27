@@ -31,22 +31,21 @@ function badge(row) {
   const abnormal = ["error","not_run"].includes(row.run_status);
   return `<span class="tag ${good?"good":warn||abnormal?"warn":""}">${esc(statusText[row.run_status] || (good?"正式信号":warn?evidenceText[e.status]:row.id==="zhulang"?"人工观察":statusText[row.status] || row.status || "等待证据"))}</span>`;
 }
-function accountCard(id, title) {
-  const a = system.accounts[id];
-  return `<div class="card"><h2>${title}</h2><span class="meta">${id==="shared_morning"?"寻蛟 + 猎鹰共用账户":"擒龙独立复利账户"}</span>
-    <div class="balances"><div><small>可用资金 / 元</small><strong>${money(a.cash)}</strong></div><div><small>账户权益 / 元</small><strong>${money(a.equity)}</strong></div></div>
-    <p>${esc(evidenceText[a.evidence.status] || a.evidence.status)}${a.evidence.reason?` · ${esc(a.evidence.reason)}`:""}</p>
-    <span class="meta">${id==="qinlong"?"最多两仓 · 单仓金额上限："+(a.maximum_position_notional===null?"已取消":money(a.maximum_position_notional)):"资金约束统一执行，策略归属分别记录"}</span></div>`;
+function fundsOverview() {
+  const accounts = Object.values(system.accounts || {});
+  const complete = accounts.length > 0 && accounts.every(a => typeof a.equity === "number" && Number.isFinite(a.equity));
+  const equity = complete ? accounts.reduce((total,a)=>total+a.equity,0) : null;
+  const positions = Object.values(system.strategies).flatMap(row=>row.trades || []).filter(t=>t.status==="open");
+  return `<div class="card"><h2>资金概况</h2>
+    <div class="balances"><div><small>生产模拟权益合计 / 元</small><strong>${money(equity)}</strong></div><div><small>持仓笔数</small><strong>${complete?positions.length:"不可用"}</strong></div></div>
+    <p>按现有模拟账本汇总权益；可用于买入的资金以执行时核验为准。历史共享资金收益请查看历史复盘。</p>
+    ${!complete?`<p>部分账本数据不可用，暂不展示完整汇总。</p>`:""}</div>`;
 }
 function overview() {
   return `<div class="notice ${system.runtime?.status==="running"?"":"warn"}">四合一总服务：${system.runtime?.status==="running"?"运行中":"心跳未确认"} · 独立策略调度已合并 · 选股后继续评估</div><div class="grid">${Object.values(system.strategies).map(row=>`<article class="card"><p class="eyebrow">${esc(row.id.toUpperCase())}</p><h2>${esc(row.name)}</h2>${badge(row)}
     <p>${esc(row.description)}</p><div class="meta">${esc(row.window)}</div><div class="meta">${esc(row.evidence.trade_date || "暂无交易日")} · ${esc(evidenceText[row.evidence.status])}</div>
     <button class="action" data-open="${esc(row.id)}">查看候选与交易 →</button></article>`).join("")}</div>
-    <h2 class="section-title">资金与持仓</h2><div class="accounts">${accountCard("shared_morning","晨间策略账户")}${accountCard("qinlong","擒龙账户")}</div>
-    <p class="meta">两套账户分别计算可用资金。逐狼为人工观察清单，没有自动仓位。</p>
-    <h2 class="section-title">共享数据源</h2><div class="card"><div class="data-line"><span>分钟行情 / 竞价 / 热榜 / 板块 / 日线</span><span>${system.shared_data.exists?"目录可访问":"共享目录缺失"}</span></div>
-    <div class="data-line"><span>统一采集</span><span>主系统采集 · 擒龙读取共享归档</span></div><p class="source">${esc(system.shared_data.root)}</p>
-    <p>策略窗口按时间衔接；开仓仍需各自风控与账户资金通过。</p></div>`;
+    <h2 class="section-title">资金与持仓</h2>${fundsOverview()}`;
 }
 function table(headers, rows, empty) {
   return `<div class="table-wrap">${rows.length?`<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`:`<div class="empty">${empty}</div>`}</div>`;
@@ -63,7 +62,7 @@ function detail(id) {
     ${table(["名称","代码","来源 / 分层","参考价格","目标仓位","候选状态"],candidates,e.status==="invalid"?"最新证据无效，停止展示信号":"当前没有可展示的候选")}
     <h3 class="section-title">交易记录 <small class="meta">(${row.trades.length})</small></h3>
     ${table(["名称","代码","状态","买入时间","买入价","股数","卖出时间","净利润 / 元"],trades,id==="zhulang"?"逐狼仅供人工观察，不自动产生交易":"暂无归属于此策略的交易")}
-    <p class="source">来源：${esc(e.source || "未找到证据")}<br>${e.freshness==="historical"?"历史记录，不能作为当前交易日信号。":"证据按北京时间校验。"}</p>`;
+    <p class="meta">${e.freshness==="historical"?"历史记录，不能作为当前交易日信号。":"证据按北京时间校验。"}</p>`;
 }
 const inheritanceText = {
   included:"计入资金链",exit_unconfirmed:"持仓 / 收益待确认",

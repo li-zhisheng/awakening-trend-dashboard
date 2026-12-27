@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>觉醒 · 四策略交易系统</title>
-  <link rel="stylesheet" href="four_styles.css?v=shared-priority-20261227">
-  <script defer src="four_app.js?v=shared-priority-20261227"></script>
+  <link rel="stylesheet" href="four_styles.css?v=clean-overview-20261227">
+  <script defer src="four_app.js?v=clean-overview-20261227"></script>
 </head>
 <body>
   <header>
@@ -18,18 +18,14 @@
       <div class="clock"><span id="session">读取交易日…</span><small id="updated">加载系统状态</small></div>
     </div>
     <div id="notice" class="notice" role="status" aria-live="polite">正在读取策略证据…</div>
-    <nav id="tabs" aria-label="策略导航">
+    <nav id="tabs" aria-label="页面导航">
       <button data-tab="overview" aria-pressed="true">系统总览</button>
       <button data-tab="review" aria-pressed="false">验股 · 历史复盘</button>
-      <button data-tab="xunjiao" aria-pressed="false">寻蛟</button>
-      <button data-tab="falcon" aria-pressed="false">猎鹰</button>
-      <button data-tab="qinlong" aria-pressed="false">擒龙</button>
-      <button data-tab="zhulang" aria-pressed="false">逐狼</button>
     </nav>
     <section id="content" aria-live="polite"></section>
     <footer><span>策略证据与账户记录均来自本机生产系统</span>
       <div><a href="#review" data-open="review">验股历史</a><a href="legacy.html">数据详情</a><a href="tail_fallback.html">逐狼形态详情</a>
-        <a href="http://127.0.0.1:8766/" target="_blank" rel="noopener">擒龙账户</a></div>
+      </div>
     </footer>
   </main>
 </body>
