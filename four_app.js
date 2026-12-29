@@ -37,13 +37,13 @@ function badge(row) {
   return `<span class="tag ${good?"good":warn||abnormal?"warn":""}">${esc(statusText[row.run_status] || (good?"正式信号":warn?evidenceText[e.status]:row.id==="zhulang"?"人工观察":statusText[row.status] || row.status || "等待证据"))}</span>`;
 }
 function fundsOverview() {
-  const accounts = Object.values(system.accounts || {});
-  const complete = accounts.length > 0 && accounts.every(a => typeof a.equity === "number" && Number.isFinite(a.equity));
-  const equity = complete ? accounts.reduce((total,a)=>total+a.equity,0) : null;
+  const account = system.accounts?.shared_morning;
+  const complete = account && typeof account.equity === "number" && Number.isFinite(account.equity);
+  const equity = complete ? account.equity : null;
   const positions = Object.values(system.strategies).flatMap(row=>row.trades || []).filter(t=>t.status==="open");
   return `<div class="card"><h2>资金概况</h2>
-    <div class="balances"><div><small>生产模拟权益合计 / 元</small><strong>${money(equity)}</strong></div><div><small>持仓笔数</small><strong>${complete?positions.length:"不可用"}</strong></div></div>
-    <p>四策略统一运行，交易记录按策略归属留存。可用于买入的资金以执行时核验为准；历史收益请查看历史复盘。</p>
+    <div class="balances"><div><small>共享模拟账户权益 / 元</small><strong>${money(equity)}</strong></div><div><small>持仓笔数</small><strong>${complete?positions.length:"不可用"}</strong></div></div>
+    <p>寻蛟、猎鹰、擒龙共用同一账户、现金和持仓，交易按策略归属留存。逐狼仅人工观察。</p>
     ${!complete?`<p>部分账本数据不可用，暂不展示完整汇总。</p>`:""}</div>`;
 }
 function overview() {
