@@ -19,6 +19,7 @@ const time = value => value ? String(value).replace("T"," ").replace(/\+\d\d:\d\
 const evidenceText = {verified:"签名已核验",local_unsigned:"本机账本 / 未签名",missing:"证据缺失",invalid:"证据无效"};
 const statusText = {
   selected:"正常完成 · 有选股",completed_no_pick:"正常完成 · 无选股",
+  completed_observation:"观察完成 · 无正式买点",
   error:"运行异常",not_run:"未确认运行",pending:"等待本时段完成",
   non_trading_day:"休市，未安排盘中评估",manual_observation:"逐狼人工观察",
   preopen_market_regime_blocked:"市场门禁阻断",preopen_market_data_unavailable:"市场数据不可用",
